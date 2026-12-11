@@ -1,0 +1,237 @@
+# THE STORES Outlet — Architecture Decision Register
+
+Status: approved source baseline; implementation pending.
+This register is a thematic index of existing decisions, not a replacement for source requirements.
+Original ADR identifiers remain unchanged. New index identifiers do not authorize new requirements.
+Statuses: ACCEPTED, PROPOSED, DEFERRED, REJECTED, SUPERSEDED. Implementation status is separate.
+
+## Original ADR register
+
+- ADR-001 — ACCEPTED — Один проект и единая кодовая база.
+- ADR-002 — ACCEPTED — Store — основная граница изоляции коммерческого партнёра.
+- ADR-003 — ACCEPTED — Seller — коммерческий продавец внутри Store, а не сотрудник.
+- ADR-004 — ACCEPTED — Location — физический магазин или склад.
+- ADR-005 — ACCEPTED — Outlet Marketplace — агрегатор разрешённых публичных товаров независимых магазинов.
+- ADR-006 — ACCEPTED — Каждый партнёр получает индивидуальную витрину.
+- ADR-007 — ACCEPTED — Единый кабинет THE STORES Business.
+- ADR-008 — ACCEPTED — Единый адаптивный THE STORES Mobile.
+- ADR-009 — ACCEPTED — Персональная авторизация сотрудников.
+- ADR-010 — ACCEPTED — Серверная проверка каждой защищённой операции.
+- ADR-011 — ACCEPTED — Единая база данных с надёжной изоляцией данных коммерческих партнёров.
+- ADR-012 — ACCEPTED — Обратная совместимость New и Second Story.
+- ADR-013 — ACCEPTED — Подключение новых магазинов без дублирования кода.
+- ADR-014 — ACCEPTED — Общая инфраструктура интеграций.
+- ADR-015 — ACCEPTED — Отдельная бизнес-логика коммерческих направлений.
+
+Source: 01-architecture.md §1.
+
+## Thematic decision index
+
+### 01. Общая архитектура
+
+**ADR-INDEX-001 — ACCEPTED (existing baseline)**
+
+Context: 1. Архитектурные решения
+Decision: Единая платформа и отдельная бизнес-логика направлений.
+Constraint / acceptance: Не копировать приложение для партнёров; сохранить New и Second Story.
+Source: `01-architecture.md` lines 7–42.
+
+### 02. Технологический стек
+
+**ADR-INDEX-002 — ACCEPTED (existing baseline)**
+
+Context: 01. Purpose and scope
+Decision: Переиспользовать существующий стек.
+Constraint / acceptance: Не заменять инфраструктуру без обоснования.
+Source: `07-roadmap.md` lines 9–17.
+
+### 03. Изоляция магазинов
+
+**ADR-INDEX-003 — ACCEPTED (existing baseline)**
+
+Context: 18. Безопасность и изоляция магазинов
+Decision: Store — граница изоляции.
+Constraint / acceptance: Проверять принадлежность данных на сервере и в интеграционных тестах.
+Source: `03-data-model.md` lines 1055–1095.
+
+### 04. Пользователи и полномочия
+
+**ADR-INDEX-004 — ACCEPTED (existing baseline)**
+
+Context: 04. Пользователи, сотрудники и полномочия
+Decision: Персональная авторизация и делегирование.
+Constraint / acceptance: Запрет самоповышения и защита последнего владельца.
+Source: `03-data-model.md` lines 189–265.
+
+### 05. Товары и цифровизация
+
+**ADR-INDEX-005 — ACCEPTED (existing baseline)**
+
+Context: 3. Товары и идентификация
+Decision: Единая идентификация вариантов и импорт.
+Constraint / acceptance: Уникальный SKU внутри Store; повторный импорт без дублей.
+Source: `02-business-rules.md` lines 35–77.
+
+### 06. Остатки и резервирование
+
+**ADR-INDEX-006 — ACCEPTED (existing baseline)**
+
+Context: 5. Складской учёт
+Decision: Единый Inventory Engine.
+Constraint / acceptance: Атомарные операции, журнал, точное освобождение резервов.
+Source: `02-business-rules.md` lines 137–224.
+
+### 07. POS и оборудование
+
+**ADR-INDEX-007 — ACCEPTED (existing baseline)**
+
+Context: 05. External POS integrations
+Decision: Native POS и контролируемые внешние интеграции.
+Constraint / acceptance: Периодическая синхронизация не гарантирует отсутствие двойной продажи.
+Source: `05-integrations.md` lines 201–251.
+
+### 08. Цены и скидки
+
+**ADR-INDEX-008 — ACCEPTED (existing baseline)**
+
+Context: 4. Ценообразование
+Decision: Цены в минимальных денежных единицах.
+Constraint / acceptance: История и проверяемые сравнительные цены.
+Source: `02-business-rules.md` lines 78–136.
+
+### 09. Storefront и Marketplace
+
+**ADR-INDEX-009 — ACCEPTED (existing baseline)**
+
+Context: 05. Outlet Marketplace
+Decision: Общий каталог разрешённых товаров.
+Constraint / acceptance: Один источник товара и остатка; покупка одного Store в P0.
+Source: `04-user-experience.md` lines 333–392.
+
+### 10. Заказы и платежи
+
+**ADR-INDEX-010 — ACCEPTED (existing baseline)**
+
+Context: 07. V0.4 Orders Payments Delivery Returns
+Decision: Независимые состояния и проверенные платежи.
+Constraint / acceptance: Stripe Test для демонстрации; идемпотентность и финансовая сверка.
+Source: `07-roadmap.md` lines 313–396.
+
+### 11. Доставка и возвраты
+
+**ADR-INDEX-011 — ACCEPTED (existing baseline)**
+
+Context: 13. Domestic delivery and pickup
+Decision: Настраиваемая доставка по Швейцарии.
+Constraint / acceptance: Международная активация P1; возврат товара отдельно от денег.
+Source: `05-integrations.md` lines 661–727.
+
+### 12. Business и Mobile
+
+**ADR-INDEX-012 — ACCEPTED (existing baseline)**
+
+Context: 12. Business Center
+Decision: Единый операционный кабинет.
+Constraint / acceptance: Мобильные операции используют ту же серверную логику.
+Source: `04-user-experience.md` lines 772–965.
+
+### 13. Дизайн и доступность
+
+**ADR-INDEX-013 — ACCEPTED (existing baseline)**
+
+Context: 11. Interface quality and accessibility
+Decision: Доступные адаптивные интерфейсы.
+Constraint / acceptance: Проверять четыре языка и семь ширин; применимые WCAG 2.2 AA.
+Source: `06-quality-standards.md` lines 209–255.
+
+### 14. Интеграции и данные
+
+**ADR-INDEX-014 — ACCEPTED (existing baseline)**
+
+Context: 03. Shared integration architecture
+Decision: Общие адаптеры интеграций.
+Constraint / acceptance: Критические складские операции синхронны; внешние события идемпотентны.
+Source: `05-integrations.md` lines 90–134.
+
+### 15. Безопасность
+
+**ADR-INDEX-015 — ACCEPTED (existing baseline)**
+
+Context: 06. Security architecture
+Decision: Многоуровневая защита.
+Constraint / acceptance: Проверять каждую защищённую операцию; не допускать обходов.
+Source: `06-quality-standards.md` lines 66–97.
+
+### 16. Тестирование
+
+**ADR-INDEX-016 — ACCEPTED (existing baseline)**
+
+Context: 05. Testing strategy and coverage
+Decision: Многоуровневое тестирование.
+Constraint / acceptance: Документация не является доказательством выполнения тестов.
+Source: `06-quality-standards.md` lines 62–65.
+
+### 17. Инфраструктура и восстановление
+
+**ADR-INDEX-017 — ACCEPTED (existing baseline)**
+
+Context: 17. Backup and disaster recovery
+Decision: Проверяемое восстановление.
+Constraint / acceptance: Резервные копии и сверка после восстановления до возобновления продаж.
+Source: `06-quality-standards.md` lines 299–330.
+
+### 18. Коммерческий запуск
+
+**ADR-INDEX-018 — ACCEPTED (existing baseline)**
+
+Context: 21. Commercial readiness
+Decision: Контролируемый запуск.
+Constraint / acceptance: Все применимые LAUNCH и RELEASE; отдельное разрешение Production.
+Source: `06-quality-standards.md` lines 366–402.
+
+### 19. Масштабирование
+
+**ADR-INDEX-019 — ACCEPTED (existing baseline)**
+
+Context: 10. V2.0 Partner Ready
+Decision: Повторяемое подключение партнёров.
+Constraint / acceptance: Независимые платежи до второго коммерческого продавца.
+Source: `07-roadmap.md` lines 554–600.
+
+### 20. Будущее развитие
+
+**ADR-INDEX-020 — ACCEPTED (existing baseline)**
+
+Context: 25. Long-term development
+Decision: AI и примерочная как P2.
+Constraint / acceptance: Не обещать точность посадки без валидации; сохранить Virtual Styling.
+Source: `07-roadmap.md` lines 868–880.
+
+## Open decisions — not approved implementation choices
+
+| ID | Status | Question | Source |
+|---|---|---|---|
+| OPEN-001 | PROPOSED | Exact reservation TTL, lock order and retry policy | 03-data-model.md §22 |
+| OPEN-002 | PROPOSED | Late payment and refund allocation rules | 06-quality-standards.md §23 |
+| OPEN-003 | PROPOSED | Customer authentication method and complete P0 account task coverage | 04-user-experience.md §10; 07-roadmap.md §6–7 |
+| OPEN-004 | PROPOSED | Independent payment architecture and Stripe Connect selection | 05-integrations.md §12 |
+| OPEN-005 | PROPOSED | Provider limits, costs, monitoring and recovery capability | 06-quality-standards.md §23 |
+| OPEN-006 | PROPOSED | Coverage tooling and load environment | 06-quality-standards.md §23 |
+| OPEN-007 | PROPOSED | Commercial tariffs, legal review and partner agreement | 07-roadmap.md §26 |
+| OPEN-008 | PROPOSED | Exact automated onboarding implementation and version mapping | 04-user-experience.md §14; 07-roadmap.md §10 |
+
+## Priority and traceability boundaries
+
+P0: domestic postal delivery, native POS, Stripe Test, critical reserve recovery and payment reconciliation.
+P1: camera scanning, external POS, pickup/local/international delivery, automated notifications.
+P2: multi-store checkout, AI, virtual fitting, RFID.
+Independent seller payments must precede the second commercial seller and be available earlier if legally required.
+Preserve all 100 BR, 70 model specifications, 297 quality requirements and 219 roadmap tasks.
+No production deployment, migration, tariff or partner agreement is authorized.
+Source: 06-quality-standards.md §23–24; 07-roadmap.md §2, §26–27.
+
+## Review limitations
+
+Thematic summaries are not exhaustive individual ADRs. Source requirements remain binding.
+Full requirement-to-task mapping and semantic reconciliation remain pending.
+No application tests or database verification are claimed.

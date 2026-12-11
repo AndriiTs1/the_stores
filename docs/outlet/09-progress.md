@@ -1,0 +1,488 @@
+# THE STORES Outlet - Implementation Progress
+
+Status: Planning baseline; implementation not yet audited.
+Scope: Outlet and controlled partner expansion.
+Original baseline commit: 64e3856d24685dba13f02d5380c8ccc14dfcd44d
+
+## 01. Current project state
+
+- Nine preceding architecture documents verified.
+- 100 business rules.
+- 70 proposed data model specifications.
+- 297 quality register identifiers.
+- 219 implementation tasks.
+- Existing implementation coverage: NOT AUDITED.
+- Documentation approval does not prove implementation.
+- No Production or migration authorization.
+
+## 02. Active development version
+
+- Next version: V0.1 Foundation.
+- Active implementation task: NONE.
+- Next planned task: ROAD-FOUND-01.
+- Start only after documentation acceptance.
+- Preserve existing New, Second Story and Virtual Styling.
+
+## 03. Complete implementation register
+
+| Status | Count |
+|---|---:|
+| PLANNED | 219 |
+| IN_PROGRESS | 0 |
+| BLOCKED | 0 |
+| IMPLEMENTED | 0 |
+| VERIFIED | 0 |
+| DEFERRED | 0 |
+
+Verified roadmap completion: 0 of 219 tasks.
+This is not a measurement of existing application functionality.
+
+### V0.1 Foundation
+
+Tasks: 18.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-FOUND-01 | Repeat the current repository and architecture audit | PLANNED | - |
+| ROAD-FOUND-02 | Create a dedicated development branch | PLANNED | - |
+| ROAD-FOUND-03 | Prepare isolated development and test environments | PLANNED | - |
+| ROAD-FOUND-04 | Extend the Store data model safely | PLANNED | - |
+| ROAD-FOUND-05 | Implement Store lifecycle and status controls | PLANNED | - |
+| ROAD-FOUND-06 | Strengthen Better Auth authorization | PLANNED | - |
+| ROAD-FOUND-07 | Implement a centralized permission catalog | PLANNED | - |
+| ROAD-FOUND-08 | Implement employee management | PLANNED | - |
+| ROAD-FOUND-09 | Implement employee invitations | PLANNED | - |
+| ROAD-FOUND-10 | Manage stores and warehouse locations | PLANNED | - |
+| ROAD-FOUND-11 | Assign employees to authorized locations | PLANNED | - |
+| ROAD-FOUND-12 | Enforce server-side tenant isolation | PLANNED | - |
+| ROAD-FOUND-13 | Implement critical operation audit history | PLANNED | - |
+| ROAD-FOUND-14 | Implement the basic Platform Control Center | PLANNED | - |
+| ROAD-FOUND-15 | Establish automated CI quality checks | PLANNED | - |
+| ROAD-FOUND-16 | Implement real PostgreSQL integration tests | PLANNED | - |
+| ROAD-FOUND-17 | Verify security and existing application regressions | PLANNED | - |
+| ROAD-FOUND-18 | Accept V0.1 in Vercel Preview | PLANNED | - |
+
+### V0.2 Digital Store
+
+Tasks: 22.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-DIGITAL-01 | Audit the existing product data model | PLANNED | - |
+| ROAD-DIGITAL-02 | Extend Product and ProductVariant safely | PLANNED | - |
+| ROAD-DIGITAL-03 | Implement categories brands and collections | PLANNED | - |
+| ROAD-DIGITAL-04 | Enforce unique SKU within each Store | PLANNED | - |
+| ROAD-DIGITAL-05 | Implement product identifiers | PLANNED | - |
+| ROAD-DIGITAL-06 | Implement product creation and editing | PLANNED | - |
+| ROAD-DIGITAL-07 | Manage size and color variants | PLANNED | - |
+| ROAD-DIGITAL-08 | Localize product characteristics | PLANNED | - |
+| ROAD-DIGITAL-09 | Implement secure product media uploads and storage | PLANNED | - |
+| ROAD-DIGITAL-10 | Optimize product images | PLANNED | - |
+| ROAD-DIGITAL-11 | Implement prices and price history | PLANNED | - |
+| ROAD-DIGITAL-12 | Validate comparative prices and discounts | PLANNED | - |
+| ROAD-DIGITAL-13 | Implement search filters and pagination | PLANNED | - |
+| ROAD-DIGITAL-14 | Implement Excel and CSV import | PLANNED | - |
+| ROAD-DIGITAL-15 | Implement import preview and validation | PLANNED | - |
+| ROAD-DIGITAL-16 | Prevent duplicate and repeated import operations | PLANNED | - |
+| ROAD-DIGITAL-17 | Implement assortment export | PLANNED | - |
+| ROAD-DIGITAL-18 | Generate and print product labels | PLANNED | - |
+| ROAD-DIGITAL-19 | Manage product publication readiness | PLANNED | - |
+| ROAD-DIGITAL-20 | Adapt product management for mobile devices | PLANNED | - |
+| ROAD-DIGITAL-21 | Test security and product business rules | PLANNED | - |
+| ROAD-DIGITAL-22 | Accept V0.2 in Vercel Preview | PLANNED | - |
+
+### V0.3 Retail Engine
+
+Tasks: 27.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-RETAIL-01 | Audit the existing inventory service | PLANNED | - |
+| ROAD-RETAIL-02 | Extend InventoryLevel | PLANNED | - |
+| ROAD-RETAIL-03 | Implement database integrity constraints | PLANNED | - |
+| ROAD-RETAIL-04 | Implement InventoryMovement ledger | PLANNED | - |
+| ROAD-RETAIL-05 | Implement a unified inventory operation service | PLANNED | - |
+| ROAD-RETAIL-06 | Enforce inventory operation idempotency | PLANNED | - |
+| ROAD-RETAIL-07 | Implement stock receipts | PLANNED | - |
+| ROAD-RETAIL-08 | Initialize stock through controlled operations | PLANNED | - |
+| ROAD-RETAIL-09 | Manage inventory by authorized location | PLANNED | - |
+| ROAD-RETAIL-10 | Implement standalone StockReservation | PLANNED | - |
+| ROAD-RETAIL-11 | Implement ReservationAllocation | PLANNED | - |
+| ROAD-RETAIL-12 | Implement temporary reservation expiration | PLANNED | - |
+| ROAD-RETAIL-13 | Implement automatic expired reservation recovery | PLANNED | - |
+| ROAD-RETAIL-14 | Confirm committed inventory obligations | PLANNED | - |
+| ROAD-RETAIL-15 | Release reservations to original locations | PLANNED | - |
+| ROAD-RETAIL-16 | Deduct physical inventory on handover | PLANNED | - |
+| ROAD-RETAIL-17 | Receive and inspect returned products | PLANNED | - |
+| ROAD-RETAIL-18 | Implement controlled inventory corrections | PLANNED | - |
+| ROAD-RETAIL-19 | Reconcile balances with the inventory ledger | PLANNED | - |
+| ROAD-RETAIL-20 | Implement Native POS interface | PLANNED | - |
+| ROAD-RETAIL-21 | Search products by SKU and barcode | PLANNED | - |
+| ROAD-RETAIL-22 | Complete POS sales safely | PLANNED | - |
+| ROAD-RETAIL-23 | Implement POS operation history | PLANNED | - |
+| ROAD-RETAIL-24 | Implement PostgreSQL integration tests | PLANNED | - |
+| ROAD-RETAIL-25 | Test concurrent sales | PLANNED | - |
+| ROAD-RETAIL-26 | Test recovery after operational failures | PLANNED | - |
+| ROAD-RETAIL-27 | Accept V0.3 in Vercel Preview | PLANNED | - |
+
+### V0.4 Storefront and Marketplace
+
+Tasks: 29.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-COMMERCE-01 | Audit the existing Storefront | PLANNED | - |
+| ROAD-COMMERCE-02 | Audit the existing Outlet | PLANNED | - |
+| ROAD-COMMERCE-03 | Implement a universal storefront template | PLANNED | - |
+| ROAD-COMMERCE-04 | Implement individual Store branding | PLANNED | - |
+| ROAD-COMMERCE-05 | Configure storefront addresses and domains | PLANNED | - |
+| ROAD-COMMERCE-06 | Manage publication channels | PLANNED | - |
+| ROAD-COMMERCE-07 | Validate publication permissions | PLANNED | - |
+| ROAD-COMMERCE-08 | Implement the shared Outlet Marketplace catalog | PLANNED | - |
+| ROAD-COMMERCE-09 | Implement the directory of participating stores | PLANNED | - |
+| ROAD-COMMERCE-10 | Implement individual Store pages | PLANNED | - |
+| ROAD-COMMERCE-11 | Implement categories and collections | PLANNED | - |
+| ROAD-COMMERCE-12 | Implement server-side product search | PLANNED | - |
+| ROAD-COMMERCE-13 | Implement combined catalog filters | PLANNED | - |
+| ROAD-COMMERCE-14 | Implement server-side sorting and pagination | PLANNED | - |
+| ROAD-COMMERCE-15 | Optimize CatalogProjection | PLANNED | - |
+| ROAD-COMMERCE-16 | Implement product cards | PLANNED | - |
+| ROAD-COMMERCE-17 | Implement product image galleries | PLANNED | - |
+| ROAD-COMMERCE-18 | Select available size and color combinations | PLANNED | - |
+| ROAD-COMMERCE-19 | Display verified discounts | PLANNED | - |
+| ROAD-COMMERCE-20 | Synchronize displayed product availability | PLANNED | - |
+| ROAD-COMMERCE-21 | Implement wishlist | PLANNED | - |
+| ROAD-COMMERCE-22 | Implement Store-isolated cart | PLANNED | - |
+| ROAD-COMMERCE-23 | Prepare customer account interfaces | PLANNED | - |
+| ROAD-COMMERCE-24 | Implement SEO and Open Graph | PLANNED | - |
+| ROAD-COMMERCE-25 | Support four languages | PLANNED | - |
+| ROAD-COMMERCE-26 | Verify responsive design and accessibility | PLANNED | - |
+| ROAD-COMMERCE-27 | Test catalog performance | PLANNED | - |
+| ROAD-COMMERCE-28 | Verify security and existing regressions | PLANNED | - |
+| ROAD-COMMERCE-29 | Accept commerce interfaces in Vercel Preview | PLANNED | - |
+
+### V0.4 Orders and Payments
+
+Tasks: 35.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-ORDER-01 | Audit existing order and payment services | PLANNED | - |
+| ROAD-ORDER-02 | Extend the Order model safely | PLANNED | - |
+| ROAD-ORDER-03 | Preserve immutable product price and tax snapshots | PLANNED | - |
+| ROAD-ORDER-04 | Implement independent commercial state machines | PLANNED | - |
+| ROAD-ORDER-05 | Implement order status history | PLANNED | - |
+| ROAD-ORDER-06 | Implement secure order creation | PLANNED | - |
+| ROAD-ORDER-07 | Prevent duplicate order creation | PLANNED | - |
+| ROAD-ORDER-08 | Integrate with Inventory Engine | PLANNED | - |
+| ROAD-ORDER-09 | Implement guest checkout | PLANNED | - |
+| ROAD-ORDER-10 | Implement customer identity | PLANNED | - |
+| ROAD-ORDER-11 | Secure customer order history access | PLANNED | - |
+| ROAD-ORDER-12 | Configure shipping zones | PLANNED | - |
+| ROAD-ORDER-13 | Calculate shipping rates on the server | PLANNED | - |
+| ROAD-ORDER-14 | Validate final order totals | PLANNED | - |
+| ROAD-ORDER-15 | Implement Payment and PaymentAttempt | PLANNED | - |
+| ROAD-ORDER-16 | Create payment sessions safely | PLANNED | - |
+| ROAD-ORDER-17 | Verify Stripe webhook authenticity | PLANNED | - |
+| ROAD-ORDER-18 | Implement a durable payment event ledger | PLANNED | - |
+| ROAD-ORDER-19 | Prevent duplicate payment event processing | PLANNED | - |
+| ROAD-ORDER-20 | Separate Test and Live payment environments | PLANNED | - |
+| ROAD-ORDER-21 | Handle failed and late payments | PLANNED | - |
+| ROAD-ORDER-22 | Recover interrupted checkout | PLANNED | - |
+| ROAD-ORDER-23 | Implement safe order cancellation | PLANNED | - |
+| ROAD-ORDER-24 | Implement order picking | PLANNED | - |
+| ROAD-ORDER-25 | Confirm physical product handover | PLANNED | - |
+| ROAD-ORDER-26 | Implement fulfillment history | PLANNED | - |
+| ROAD-ORDER-27 | Manage physical product returns | PLANNED | - |
+| ROAD-ORDER-28 | Implement full monetary refunds | PLANNED | - |
+| ROAD-ORDER-29 | Implement partial monetary refunds | PLANNED | - |
+| ROAD-ORDER-30 | Enforce refund amount limits | PLANNED | - |
+| ROAD-ORDER-31 | Implement financial reconciliation | PLANNED | - |
+| ROAD-ORDER-32 | Implement purchase confirmation and employee tasks | PLANNED | - |
+| ROAD-ORDER-33 | Execute integration and concurrency tests | PLANNED | - |
+| ROAD-ORDER-34 | Verify security and existing regressions | PLANNED | - |
+| ROAD-ORDER-35 | Complete V0.4 acceptance in Vercel Preview | PLANNED | - |
+
+### V0.5 Business and Mobile
+
+Tasks: 34.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-BUSINESS-01 | Audit the existing administrative interface | PLANNED | - |
+| ROAD-BUSINESS-02 | Implement a unified Business Center design | PLANNED | - |
+| ROAD-BUSINESS-03 | Implement responsive workspace navigation | PLANNED | - |
+| ROAD-BUSINESS-04 | Implement Overview dashboard | PLANNED | - |
+| ROAD-BUSINESS-05 | Implement reporting period selection | PLANNED | - |
+| ROAD-BUSINESS-06 | Implement basic sales indicators | PLANNED | - |
+| ROAD-BUSINESS-07 | Implement actionable operational tasks | PLANNED | - |
+| ROAD-BUSINESS-08 | Integrate Products workspace | PLANNED | - |
+| ROAD-BUSINESS-09 | Integrate Inventory workspace | PLANNED | - |
+| ROAD-BUSINESS-10 | Integrate Native POS | PLANNED | - |
+| ROAD-BUSINESS-11 | Integrate order management | PLANNED | - |
+| ROAD-BUSINESS-12 | Implement customers and purchase history | PLANNED | - |
+| ROAD-BUSINESS-13 | Integrate return management | PLANNED | - |
+| ROAD-BUSINESS-14 | Integrate financial control | PLANNED | - |
+| ROAD-BUSINESS-15 | Implement basic sales channel analytics | PLANNED | - |
+| ROAD-BUSINESS-16 | Integrate employee management | PLANNED | - |
+| ROAD-BUSINESS-17 | Implement Storefront settings | PLANNED | - |
+| ROAD-BUSINESS-18 | Implement Store settings | PLANNED | - |
+| ROAD-BUSINESS-19 | Display critical integration health | PLANNED | - |
+| ROAD-BUSINESS-20 | Implement mobile navigation | PLANNED | - |
+| ROAD-BUSINESS-21 | Implement mobile quick actions | PLANNED | - |
+| ROAD-BUSINESS-22 | Implement mobile product management | PLANNED | - |
+| ROAD-BUSINESS-23 | Implement mobile inventory operations | PLANNED | - |
+| ROAD-BUSINESS-24 | Implement mobile POS | PLANNED | - |
+| ROAD-BUSINESS-25 | Implement mobile order picking | PLANNED | - |
+| ROAD-BUSINESS-26 | Adapt interfaces to authorized permissions | PLANNED | - |
+| ROAD-BUSINESS-27 | Localize the workspace in four languages | PLANNED | - |
+| ROAD-BUSINESS-28 | Verify responsive design and accessibility | PLANNED | - |
+| ROAD-BUSINESS-29 | Monitor critical operations | PLANNED | - |
+| ROAD-BUSINESS-30 | Verify backup and recovery | PLANNED | - |
+| ROAD-BUSINESS-31 | Execute comprehensive application tests | PLANNED | - |
+| ROAD-BUSINESS-32 | Execute Easy Shopping Test | PLANNED | - |
+| ROAD-BUSINESS-33 | Verify all applicable P0 requirements | PLANNED | - |
+| ROAD-BUSINESS-34 | Complete Demo Ready acceptance | PLANNED | - |
+
+### V1.0 Commercial Ready
+
+Tasks: 30.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-PILOT-01 | Confirm Demo Ready acceptance | PLANNED | - |
+| ROAD-PILOT-02 | Select the first commercial partner | PLANNED | - |
+| ROAD-PILOT-03 | Audit existing Store operations | PLANNED | - |
+| ROAD-PILOT-04 | Agree the commercial business model | PLANNED | - |
+| ROAD-PILOT-05 | Complete legal review | PLANNED | - |
+| ROAD-PILOT-06 | Verify tax and accounting requirements | PLANNED | - |
+| ROAD-PILOT-07 | Verify the payment business model | PLANNED | - |
+| ROAD-PILOT-08 | Complete independent critical security review | PLANNED | - |
+| ROAD-PILOT-09 | Prepare Production infrastructure | PLANNED | - |
+| ROAD-PILOT-10 | Verify backup and recovery | PLANNED | - |
+| ROAD-PILOT-11 | Register the first real Store | PLANNED | - |
+| ROAD-PILOT-12 | Configure employees and permissions | PLANNED | - |
+| ROAD-PILOT-13 | Configure the physical retail location | PLANNED | - |
+| ROAD-PILOT-14 | Configure Store branding | PLANNED | - |
+| ROAD-PILOT-15 | Connect the Store domain | PLANNED | - |
+| ROAD-PILOT-16 | Prepare the product assortment | PLANNED | - |
+| ROAD-PILOT-17 | Import products and photographs | PLANNED | - |
+| ROAD-PILOT-18 | Verify prices and discounts | PLANNED | - |
+| ROAD-PILOT-19 | Reconcile physical inventory | PLANNED | - |
+| ROAD-PILOT-20 | Configure Native POS | PLANNED | - |
+| ROAD-PILOT-21 | Configure commercial payments | PLANNED | - |
+| ROAD-PILOT-22 | Configure delivery and return policies | PLANNED | - |
+| ROAD-PILOT-23 | Train employees | PLANNED | - |
+| ROAD-PILOT-24 | Execute controlled sales scenarios | PLANNED | - |
+| ROAD-PILOT-25 | Verify all mandatory LAUNCH requirements | PLANNED | - |
+| ROAD-PILOT-26 | Obtain explicit owner launch approval | PLANNED | - |
+| ROAD-PILOT-27 | Launch commercial operations | PLANNED | - |
+| ROAD-PILOT-28 | Execute Production Smoke Test | PLANNED | - |
+| ROAD-PILOT-29 | Monitor and support the first 30 days | PLANNED | - |
+| ROAD-PILOT-30 | Prepare the final pilot Store report | PLANNED | - |
+
+### V2.0 Partner Ready
+
+Tasks: 24.
+
+| Task ID | Original roadmap task | Status | Evidence |
+|---|---|---|---|
+| ROAD-PARTNER-ROAD-01 | Analyze the first commercial pilot | PLANNED | - |
+| ROAD-PARTNER-ROAD-02 | Standardize partner onboarding | PLANNED | - |
+| ROAD-PARTNER-ROAD-03 | Implement automated partner registration | PLANNED | - |
+| ROAD-PARTNER-ROAD-04 | Automate Store and workspace provisioning | PLANNED | - |
+| ROAD-PARTNER-ROAD-05 | Implement a storefront setup wizard | PLANNED | - |
+| ROAD-PARTNER-ROAD-06 | Enable independent assortment import | PLANNED | - |
+| ROAD-PARTNER-ROAD-07 | Automate readiness checks | PLANNED | - |
+| ROAD-PARTNER-ROAD-08 | Implement independent seller payment accounts | PLANNED | - |
+| ROAD-PARTNER-ROAD-09 | Implement platform subscriptions and billing | PLANNED | - |
+| ROAD-PARTNER-ROAD-10 | Implement Marketplace commission accounting | PLANNED | - |
+| ROAD-PARTNER-ROAD-11 | Expand Platform Control Center | PLANNED | - |
+| ROAD-PARTNER-ROAD-12 | Expand integration health monitoring | PLANNED | - |
+| ROAD-PARTNER-ROAD-13 | Integrate existing external POS systems | PLANNED | - |
+| ROAD-PARTNER-ROAD-14 | Enable camera and external scanner workflows | PLANNED | - |
+| ROAD-PARTNER-ROAD-15 | Implement PWA and mobile stocktaking | PLANNED | - |
+| ROAD-PARTNER-ROAD-16 | Expand notification capabilities | PLANNED | - |
+| ROAD-PARTNER-ROAD-17 | Implement international delivery | PLANNED | - |
+| ROAD-PARTNER-ROAD-18 | Expand business analytics | PLANNED | - |
+| ROAD-PARTNER-ROAD-19 | Monitor infrastructure expenditure | PLANNED | - |
+| ROAD-PARTNER-ROAD-20 | Execute load tests with 100000 SKU | PLANNED | - |
+| ROAD-PARTNER-ROAD-21 | Connect the controlled partner group | PLANNED | - |
+| ROAD-PARTNER-ROAD-22 | Verify all sixteen PARTNER requirements | PLANNED | - |
+| ROAD-PARTNER-ROAD-23 | Prepare scalable partner support operations | PLANNED | - |
+| ROAD-PARTNER-ROAD-24 | Complete Partner Ready acceptance | PLANNED | - |
+
+## 04. Task dependencies
+
+- Foundation precedes Digital Store.
+- Digital Store precedes Retail Engine.
+- Retail Engine precedes commerce acceptance.
+- Storefront and Marketplace precede full order acceptance.
+- Orders and payments precede Demo Ready acceptance.
+- Demo Ready precedes commercial activation.
+- Commercial pilot precedes controlled partner expansion.
+- Exact task dependencies must be recorded before implementation.
+- Sequence alone does not prove a technical dependency.
+- Independent seller payments must precede the second commercial seller.
+- Mandatory dependencies may require earlier implementation.
+- Do not bypass an unresolved mandatory dependency.
+
+## 05. Task status definitions
+
+| Status | Meaning |
+|---|---|
+| PLANNED | Not yet verified or started in this register |
+| IN_PROGRESS | Active authorized implementation or audit |
+| BLOCKED | Cannot proceed until a recorded blocker is resolved |
+| IMPLEMENTED | Implementation complete; acceptance pending |
+| VERIFIED | Applicable checks passed and acceptance recorded |
+| DEFERRED | Explicitly approved postponement |
+
+A task is complete only when VERIFIED.
+Reopen a verified task if a regression invalidates its evidence.
+Record status transitions and reasons.
+Keep the status summary synchronized with the task register.
+
+## 06. Requirement traceability
+
+Preserve original ADR, BR, UX, QA, security, integration and ROAD identifiers.
+Before each task, record applicable requirements and dependencies.
+Use the original documents as authoritative requirement sources.
+Do not invent requirement mappings or mark them complete without review.
+
+Task record template:
+
+- Task ID:
+- Version:
+- Objective:
+- Applicable requirements:
+- Mandatory dependencies:
+- Acceptance criteria:
+- Authorized scope:
+- Existing implementation findings:
+- Changed files:
+- Status:
+- Evidence:
+- Reviewer and acceptance:
+- Remaining work:
+
+## 07. Test evidence
+
+Record actual commands, environment, commit and results.
+
+| Check | Initial status |
+|---|---|
+| Prisma Validate | NOT RUN |
+| Prisma Generate | NOT RUN |
+| TypeScript | NOT RUN |
+| ESLint | NOT RUN |
+| Vitest | NOT RUN |
+| PostgreSQL integration | NOT RUN |
+| Production build | NOT RUN |
+| Playwright | NOT RUN |
+| Accessibility | NOT RUN |
+| Performance | NOT RUN |
+| Security | NOT RUN |
+| Preview | NOT RUN |
+| Production smoke | NOT RUN |
+
+Use PASS, FAIL, NOT RUN or justified NOT APPLICABLE.
+Never reuse historical test results as current evidence.
+Never report tests that were not executed.
+
+## 08. Acceptance and quality gates
+
+- Apply 06-quality-standards.md.
+- Preserve all mandatory business and security requirements.
+- Record evidence for every applicable acceptance condition.
+- Verify tenant isolation and critical transaction integrity.
+- Verify applicable regression tests.
+- Do not mark a task VERIFIED with unresolved blocking failures.
+- Apply all applicable RELEASE, LAUNCH and PARTNER requirements.
+- Obtain explicit authorization before Production changes.
+
+## 09. Change journal
+
+| Date | Task | Change | Evidence |
+|---|---|---|---|
+| 2026-12-11 | Documentation | Initial planning register | Creation audit pending |
+
+Record subsequent implementation changes here.
+
+## 10. Blockers and discovered issues
+
+| ID | Task | Issue | Severity | Status | Resolution |
+|---|---|---|---|---|---|
+
+Existing documented risks remain open until verified.
+No new implementation blockers have been audited in this register.
+Open architecture questions remain in 08-decisions.md.
+
+## 11. Technical debt
+
+| ID | Task | Description | Risk | Planned resolution | Status |
+|---|---|---|---|---|---|
+
+Do not create temporary security or financial bypasses.
+Record existing debt discovered during the repository audit.
+
+## 12. Migration control
+
+- No migration authorized by this document.
+- Identify target database environment before any database operation.
+- Preserve existing records and commercial product lines.
+- Follow Expand, Migrate, Validate, Switch and Contract.
+- Require isolated validation and a recovery plan.
+- Obtain explicit Production migration authorization.
+
+| Migration | Environment | Authorization | Validation | Status |
+|---|---|---|---|---|
+
+## 13. Vercel release control
+
+- Preview and Production are separate environments.
+- Apply the approved release gates.
+- No Production deployment authorized by this document.
+- Record deployment identifier, commit, environment and evidence.
+- Application rollback does not automatically restore database state.
+
+| Version | Commit | Environment | Deployment | Result |
+|---|---|---|---|---|
+
+## 14. Completed documentation stages
+
+| Stage | Document | State |
+|---|---|---|
+| 1 | README.md | Structurally verified |
+| 2 | 01-architecture.md | Structurally verified |
+| 3 | 02-business-rules.md | Structurally verified |
+| 4 | 03-data-model.md | Structurally verified |
+| 5 | 04-user-experience.md | Structurally verified |
+| 6 | 05-integrations.md | Structurally verified |
+| 7 | 06-quality-standards.md | Structurally verified |
+| 8 | 07-roadmap.md | Structurally verified |
+| 9 | 08-decisions.md | Structurally verified |
+| 10 | 09-progress.md | Final audit pending |
+
+Full semantic reconciliation and task coverage review remain pending.
+Documentation is not implementation evidence.
+
+## 15. Handover and working protocol
+
+- Read AGENTS.md and all ten Outlet documents.
+- Read installed Next.js documentation before relevant coding.
+- Verify current branch, HEAD and working tree.
+- Resume from the recorded active task.
+- Work through the terminal one step at a time.
+- Inspect existing implementation before editing.
+- Reuse existing functionality where appropriate.
+- Preserve all approved architecture and safety boundaries.
+- Record requirements, dependencies and acceptance evidence.
+- Report stage, completed work, checks, issues, next step and remaining work.
+- Do not expose credentials or access unnecessary secrets.
+- Do not push, deploy or migrate without separate authorization.
+
+Next action: final documentation audit.
+Next implementation task after acceptance: ROAD-FOUND-01.
+
+End of implementation progress register.
