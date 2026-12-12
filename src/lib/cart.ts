@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { MAX_CART_LINES, fitsCartCookie } from "./cart-capacity";
 import { db } from "./db";
 import { translateOptions, tr } from "./i18n";
 import { inventoryInclude, onlineStock } from "./inventory";
 
 /** The cart lives in a cookie per store: no DB rows for anonymous visitors. */
-const CartSchema = z.array(z.object({ v: z.string(), q: z.number().int().min(1).max(99) })).max(50);
+const CartSchema = z.array(z.object({ v: z.string(), q: z.number().int().min(1).max(99) })).max(MAX_CART_LINES);
 export type CartEntry = z.infer<typeof CartSchema>[number];
 
 const cookieName = (storeId: string) => `cart_${storeId}`;
@@ -23,7 +24,13 @@ export async function readCart(storeId: string): Promise<CartEntry[]> {
 
 /** Only callable from Server Actions / Route Handlers (cookies are read-only in pages). */
 export async function writeCart(storeId: string, entries: CartEntry[]) {
-  (await cookies()).set(cookieName(storeId), JSON.stringify(entries.filter((e) => e.q > 0)), {
+  const validated = CartSchema.parse(entries.filter((e) => e.q > 0));
+
+  if (!fitsCartCookie(storeId, validated)) {
+    throw new Error("Cart cookie capacity exceeded");
+  }
+
+  (await cookies()).set(cookieName(storeId), JSON.stringify(validated), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -39,6 +46,7 @@ export async function clearCart(storeId: string) {
 export type CartLine = {
   variantId: string;
   productSlug: string;
+  image?: string;
   title: string;
   sku: string;
   /** Option values in the shopper's language — also what the order snapshot keeps. */
@@ -70,6 +78,7 @@ export async function getCartLines(
       {
         variantId: v.id,
         productSlug: v.product.slug,
+        image: v.product.images.find((src) => src.trim().length > 0),
         title: tr(v.product.title, locale),
         sku: v.sku,
         options: translateOptions(v.product.optionValues, v.options as Record<string, string>, locale),
@@ -83,5 +92,24 @@ export async function getCartLines(
 }
 
 export async function getCartCount(storeId: string) {
-  return (await readCart(storeId)).reduce((n, e) => n + e.q, 0);
+  const entries = await readCart(storeId);
+  if (entries.length === 0) return 0;
+
+  const variants = await db.productVariant.findMany({
+    where: {
+      id: { in: entries.map((entry) => entry.v) },
+      product: {
+        storeId,
+        status: "ACTIVE",
+      },
+    },
+    select: { id: true },
+  });
+
+  const activeIds = new Set(variants.map((variant) => variant.id));
+
+  return entries.reduce(
+    (count, entry) => count + (activeIds.has(entry.v) ? entry.q : 0),
+    0,
+  );
 }

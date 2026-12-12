@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { clearCart, getCartLines, readCart, writeCart, type CartLine } from "@/lib/cart";
 import { db } from "@/lib/db";
+import { canAddCartVariant, fitsCartCookie } from "@/lib/cart-capacity";
 import { inventoryInclude, onlineStock } from "@/lib/inventory";
 import { cancelPendingOrder, createPendingOrder, markOrderPaid, OutOfStockError } from "@/lib/orders";
 import { checkoutMode, createCheckoutSession, getStripe } from "@/lib/payments";
@@ -33,9 +34,17 @@ export async function addToCart(
 
   // Same variant added again: quantities add up, capped by what can be sold online.
   const cart = await readCart(store.id);
+  if (!canAddCartVariant(cart, variantId)) {
+    return { error: "cartLimit" };
+  }
+
   const existing = cart.find((e) => e.v === variantId);
   if (existing) existing.q = Math.min(max, existing.q + quantity);
   else cart.push({ v: variantId, q: Math.min(max, quantity) });
+  if (!fitsCartCookie(store.id, cart)) {
+    return { error: "cartLimit" };
+  }
+
   await writeCart(store.id, cart);
 
   redirect(`${await getBase()}/${locale}/cart`);
@@ -68,7 +77,11 @@ async function setCartLine(site: string, locale: string, input: unknown): Promis
       const q = Math.min(quantity, stock, 99);
       const existing = cart.find((e) => e.v === variantId);
       if (existing) existing.q = q;
-      else cart.push({ v: variantId, q });
+      else if (canAddCartVariant(cart, variantId)) {
+        cart.push({ v: variantId, q });
+      } else {
+        return { lines: await getCartLines(store.id, locale, cart) };
+      }
     }
   }
   await writeCart(store.id, cart);

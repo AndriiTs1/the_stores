@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import type { ReactNode } from "react";
 import { dropAccountPanel } from "@/components/account-panel";
 import { useLineHref } from "@/components/line-switcher";

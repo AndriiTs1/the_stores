@@ -21,7 +21,7 @@ for (const viewport of [
     test("home without ?line shows Outlet: every card reduced", async ({ page }) => {
       await page.goto(HOME, { waitUntil: "networkidle" });
       const tabs = switcher(page).getByRole("link");
-      await expect(tabs).toHaveText(["Outlet", "Neu", "Second Story"]);
+      await expect(tabs).toHaveText(["Neu", "Outlet", "Second Story"]);
       await expect(switcher(page).locator("[aria-current=page]")).toHaveText("Outlet");
       await expect(switcher(page).getByRole("link", { name: "Second Story" })).toHaveAttribute("translate", "no");
       const n = await cards(page).count();

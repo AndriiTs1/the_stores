@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readCart, writeCart } from "@/lib/cart";
+import { MAX_CART_LINES, fitsCartCookie } from "@/lib/cart-capacity";
 import { db } from "@/lib/db";
 import { cancelPendingOrder } from "@/lib/orders";
 import { getStore } from "@/lib/tenant";
@@ -20,13 +21,34 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/s/[site]/[locale
       include: { items: true },
     });
     if (order) {
-      await cancelPendingOrder(order.id);
       const cart = await readCart(store.id);
+
       for (const item of order.items) {
         if (item.variantId && !cart.some((e) => e.v === item.variantId)) {
           cart.push({ v: item.variantId, q: item.quantity });
         }
       }
+
+      const canRestore =
+        cart.length <= MAX_CART_LINES &&
+        cart.every(
+          (entry) =>
+            Number.isInteger(entry.q) &&
+            entry.q >= 1 &&
+            entry.q <= 99,
+        ) &&
+        fitsCartCookie(store.id, cart);
+
+      if (!canRestore) {
+        return NextResponse.redirect(
+          new URL(
+            `${base}/${locale}/cart?error=cartLimit`,
+            req.url,
+          ),
+        );
+      }
+
+      await cancelPendingOrder(order.id);
       await writeCart(store.id, cart);
     }
   }

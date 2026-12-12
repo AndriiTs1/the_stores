@@ -1,6 +1,7 @@
 "use client";
 
 import Form from "next/form";
+import { useStorefrontNavigation } from "@/components/storefront-navigation";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
@@ -29,10 +30,14 @@ function SearchFormWithQuery(props: Props) {
 function SearchFormView({ action, labels, className = "", query }: Props & { query: string }) {
   const pathname = usePathname();
   const isCheckout = pathname.endsWith("/checkout");
+  const { canNavigate } = useStorefrontNavigation();
 
   return (
     <Form
       action={action}
+      onSubmit={(event) => {
+        if (!canNavigate()) event.preventDefault();
+      }}
       role="search"
       className={`relative ${className} ${isCheckout ? "hidden md:block" : ""}`}
     >

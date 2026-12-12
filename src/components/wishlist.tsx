@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import { Heart } from "@phosphor-icons/react";
 import { browserWishlistStorage, createWishlist, type Wishlist } from "@/lib/wishlist";

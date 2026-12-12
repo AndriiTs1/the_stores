@@ -25,6 +25,7 @@ type Labels = {
   decrease: string;
   increase: string;
   maxAvailable: string;
+  cartLimit: string;
 };
 
 export function VariantPicker({
@@ -158,7 +159,7 @@ export function VariantPicker({
         </div>
         {state.error && (
           <p id="add-to-cart-error" className="field-error">
-            {errorText(state.error, locale)}
+            {state.error === "cartLimit" ? labels.cartLimit : errorText(state.error, locale)}
           </p>
         )}
       </div>

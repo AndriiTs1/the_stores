@@ -63,10 +63,18 @@ export default async function StoreHome({ params, searchParams }: PageProps<"/s/
             {d.heroEyebrow}
           </p>
           <p className="whitespace-pre-line font-display text-[25px] font-bold leading-[1.08] tracking-tight text-neutral-950">
-            {d.heroTitle}
+            <StableText
+              text={d.heroTitle}
+              variants={dictVariants("heroTitle", store.locales)}
+              block
+            />
           </p>
           <p className="mt-2 max-w-[350px] text-[13px] leading-5 text-neutral-600">
-            {d.heroDescription}
+            <StableText
+              text={d.heroDescription}
+              variants={dictVariants("heroDescription", store.locales)}
+              block
+            />
           </p>
         </div>
 

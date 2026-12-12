@@ -53,12 +53,12 @@ export function LineSwitcher({ tabs, home, label, afterBanner = false }: { tabs:
                 aria-current={active ? "page" : undefined}
                 translate={t.id === "PRELOVED" ? "no" : undefined}
                 className={`${afterBanner
-                  ? `flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-md px-2 text-sm transition-colors ${
+                  ? `flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-md px-2 text-sm transition-[color,background-color,border-color] ${
                       active
                         ? "bg-neutral-950 font-semibold text-white"
                         : "font-medium text-neutral-700 hover:bg-neutral-100"
                     }`
-                  : `inline-flex min-h-9 items-center justify-center whitespace-nowrap border-b-2 px-1 text-sm transition-colors md:px-2 ${
+                  : `inline-flex min-h-9 items-center justify-center whitespace-nowrap border-b-2 px-1 text-sm transition-[color,background-color,border-color] md:px-2 ${
                       active
                     ? "border-[#D6092F] font-semibold text-foreground"
                     : "border-transparent font-medium text-muted-foreground hover:text-foreground"

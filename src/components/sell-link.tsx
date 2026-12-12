@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import type { ReactNode } from "react";
 
 /** Outline plus, 2px stroke at any size (the header "Sell" button). */

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { Handbag } from "@phosphor-icons/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 

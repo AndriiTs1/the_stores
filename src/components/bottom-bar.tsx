@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ComponentType, type Ref } from "react";
 import type { IconWeight } from "@phosphor-icons/react";

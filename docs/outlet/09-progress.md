@@ -485,4 +485,23 @@ Documentation is not implementation evidence.
 Next action: final documentation audit.
 Next implementation task after acceptance: ROAD-FOUND-01.
 
+## 16. Supplemental storefront refinement
+
+Date: 2026-12-12.
+
+Existing storefront product detail, cart, responsive
+layout and navigation refinement is recorded in:
+
+`../storefront-refinement-2026-12.md`
+
+This is supplemental maintenance and refinement,
+not completion of an Outlet roadmap implementation task.
+
+Digital Studio remains PLANNED.
+
+The 219-task roadmap, existing task statuses,
+release gates and priorities remain unchanged.
+
+Next Outlet implementation task: ROAD-FOUND-01.
+
 End of implementation progress register.

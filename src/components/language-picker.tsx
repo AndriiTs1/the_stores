@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { LANGUAGE_NAMES } from "@/lib/i18n";
@@ -80,7 +80,7 @@ function LanguageButtonRow({
           scroll={false}
           aria-label={LANGUAGE_NAMES[l] ?? l}
           aria-current={l === current ? "true" : undefined}
-          onClick={() => remember(l)}
+          onNavigate={() => remember(l)}
           className={languageClass(l === current)}
         >
           {l}

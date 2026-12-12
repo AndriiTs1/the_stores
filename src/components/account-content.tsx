@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { Suspense } from "react";
 import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { LanguageButtons, LanguageButtonsFallback } from "@/components/language-picker";

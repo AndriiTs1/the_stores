@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PhotoCredits, photoCredits } from "@/components/photo-credits";
-import { ProductImage } from "@/components/product-image";
+import { ProductGallery } from "@/components/product-gallery";
 import { WishlistButton } from "@/components/wishlist";
 import { db } from "@/lib/db";
 import { conditionLabels, getDict, optionLabel, optionValueLabel, tr } from "@/lib/i18n";
@@ -72,17 +72,14 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   );
 
   return (
-    <div className="grid gap-8 md:grid-cols-2 md:gap-10 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="space-y-3">
-        <ProductImage src={product.images[0]} title={title} sizes="(min-width: 768px) 50vw, 100vw" preload />
-        {product.images.length > 1 && (
-          <div className="grid grid-cols-4 gap-3">
-            {product.images.slice(1).map((src) => (
-              <ProductImage key={src} src={src} title={title} sizes="(min-width: 768px) 12vw, 25vw" eager />
-            ))}
-          </div>
-        )}
-        <PhotoCredits credits={photoCredits(product.imageCredits)} label={d.photoCredit} />
+    <div className="grid w-full gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6 xl:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] xl:gap-8">
+      <div className="min-w-0 space-y-3">
+        <ProductGallery
+          key={product.id}
+          images={product.images}
+          title={title}
+          locale={locale}
+        />
       </div>
 
       <div className="min-w-0">
@@ -120,6 +117,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
               decrease: d.decrease,
               increase: d.increase,
               maxAvailable: d.maxAvailable,
+              cartLimit: d.cartLimit,
             }}
             locale={locale}
             action={addToCart.bind(null, site, locale)}
@@ -129,6 +127,15 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           <p className="mt-8 whitespace-pre-line leading-relaxed text-muted">{tr(product.description, locale)}</p>
         )}
       </div>
+
+      {photoCredits(product.imageCredits).length > 0 && (
+        <aside className="border-t border-line pt-3 md:col-span-2">
+          <PhotoCredits
+            credits={photoCredits(product.imageCredits)}
+            label={d.photoCredit}
+          />
+        </aside>
+      )}
     </div>
   );
 }

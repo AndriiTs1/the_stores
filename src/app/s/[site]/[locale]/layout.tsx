@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { Suspense } from "react";
 import "../../../globals.css";
 import { fontVariables } from "../../../fonts";
@@ -11,6 +11,7 @@ import { HeaderHeight } from "@/components/header-height";
 import { HomeLink } from "@/components/home-link";
 import { LineSwitcher } from "@/components/line-switcher";
 import { StorefrontBottomBar } from "@/components/storefront-bottom-bar";
+import { StorefrontNavigationProvider } from "@/components/storefront-navigation";
 import { LanguageButtons, LanguageButtonsFallback } from "@/components/language-picker";
 import { SearchForm } from "@/components/search-form";
 import { SellHeaderLink } from "@/components/sell-link";
@@ -70,134 +71,136 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
     >
       {/* Phones: room for the bottom bar (56px + safe area) so nothing hides under it. */}
       <body className="flex min-h-full flex-col pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0">
-        <CartCountProvider count={count}>
-          <WishlistProvider storeSlug={store.slug}>
-            {/* Scrolls away with the page; only the header below sticks. */}
-            {/* The store's message (settings); none → no bar. */}
-            {announcement && (
-              // White keyboard focus here: the grey outline would be too faint on black.
-              <div className="bg-foreground px-4 py-2 text-center text-xs font-medium tracking-wide text-background [--ring:#fff]">
-                {announcementHref ? (
-                  <Link href={announcementHref} className="rounded underline-offset-2 hover:underline">
-                    {announcement}
-                  </Link>
-                ) : (
-                  announcement
-                )}
-              </div>
-            )}
-            {/* Phone: logo and cart, the search on a second row (navigation is the bottom bar). From md the navigation
-                and languages join the first row; from lg the search too. The 1px bottom line is an inset shadow. */}
-            <header className="sticky top-0 z-40 bg-background shadow-[inset_0_-1px_0_var(--line)]">
-              <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:grid md:grid-cols-2 xl:flex xl:h-[72px] xl:flex-nowrap xl:gap-x-6 xl:py-0">
-                {/* Never truncated: shrinks by breakpoint and wraps to at most two lines on small phones. As wide as
-                    the name (the focus ring hugs it); the cart is pushed right by its group's ml-auto. */}
-                <HomeLink
-                  href={`${base}/${locale}`}
-                  translate="no"
-                  className="min-w-0 break-words md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl"
-                >
-                  {store.name}
-                </HomeLink>
-                <StoreNav
-                  items={nav}
-                  label={d.mainNav}
-                  className="hidden shrink-0 gap-4 md:col-start-2 md:row-start-2 md:grid md:w-full md:grid-cols-4 md:justify-items-center xl:order-none xl:w-auto xl:flex-none xl:justify-start xl:gap-5"
-                  // Current item: dark text with a 2px underline in its own colour (red for Sale); hover a thin one.
-                  // Every item is semibold already, so marking one never changes its width. The underline is set on
-                  // the label's spans too (**:): a translated label is an inline grid (StableText), which a link's
-                  // underline doesn't reach.
-                  linkClassName="rounded text-sm font-semibold decoration-2 underline-offset-[6px] **:decoration-2 **:underline-offset-[6px] aria-[current=page]:underline aria-[current=page]:**:underline not-aria-[current=page]:hover:underline not-aria-[current=page]:hover:decoration-1 not-aria-[current=page]:hover:**:underline not-aria-[current=page]:hover:**:decoration-1"
-                />
-                <SearchForm
-                  action={`${base}/${locale}/search`}
-                  labels={{ placeholder: d.searchPlaceholder, submit: d.navSearch }}
-                  className="order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 xl:order-none xl:ml-auto xl:max-w-sm"
-                />
-                <div className="ml-auto flex shrink-0 items-center gap-2 md:col-start-2 md:row-start-1 xl:ml-0">
-                  {/* From md the languages sit here; on phones they are on the account screen. */}
-                  <div className="hidden md:block lg:block">
-                    <Suspense fallback={<LanguageButtonsFallback locales={store.locales} current={locale} base={base} />}>
-                      <LanguageButtons locales={store.locales} current={locale} base={base} />
-                    </Suspense>
-                  </div>
-                  <SellHeaderLink
-                    href={`${base}/${locale}/sell`}
-                    label={<StableText text={d.sell} variants={dictVariants("sell", store.locales)} />}
-                    ariaLabel={d.sellLabel}
-                  />
-                  <WishlistHeaderLink
-                    href={`${base}/${locale}/wishlist`}
-                    labels={{ wishlist: d.wishlist, count: d.wishlistLabel }}
-                    className="hidden md:inline-flex"
-                  />
-                  <CartButton
-                    href={`${base}/${locale}/cart`}
-                    locale={locale}
-                    labels={{ one: d.cartLabelOne, other: d.cartLabelOther }}
-                  />
+        <StorefrontNavigationProvider>
+          <CartCountProvider count={count}>
+            <WishlistProvider storeSlug={store.slug}>
+              {/* Scrolls away with the page; only the header below sticks. */}
+              {/* The store's message (settings); none → no bar. */}
+              {announcement && (
+                // White keyboard focus here: the grey outline would be too faint on black.
+                <div className="bg-foreground px-4 py-2 text-center text-xs font-medium tracking-wide text-background [--ring:#fff]">
+                  {announcementHref ? (
+                    <Link href={announcementHref} className="rounded underline-offset-2 hover:underline">
+                      {announcement}
+                    </Link>
+                  ) : (
+                    announcement
+                  )}
                 </div>
-              </div>
-            </header>
-            <HeaderHeight />
-            {/* Outlet · Neu · Second Story: under the search on phones, under the header above the title from md. */}
-            <Suspense>
-              <LineSwitcher
-                tabs={lines.map((id) => ({ id, label: lineLabels[id] }))}
-                home={`${base}/${locale}`}
-                label={d.lines}
+              )}
+              {/* Phone: logo and cart, the search on a second row (navigation is the bottom bar). From md the navigation
+                  and languages join the first row; from lg the search too. The 1px bottom line is an inset shadow. */}
+              <header className="sticky top-0 z-40 bg-background shadow-[inset_0_-1px_0_var(--line)]">
+                <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:grid md:grid-cols-2 xl:flex xl:h-[72px] xl:flex-nowrap xl:gap-x-6 xl:py-0">
+                  {/* Never truncated: shrinks by breakpoint and wraps to at most two lines on small phones. As wide as
+                      the name (the focus ring hugs it); the cart is pushed right by its group's ml-auto. */}
+                  <HomeLink
+                    href={`${base}/${locale}`}
+                    translate="no"
+                    className="min-w-0 break-words md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl"
+                  >
+                    {store.name}
+                  </HomeLink>
+                  <StoreNav
+                    items={nav}
+                    label={d.mainNav}
+                    className="hidden shrink-0 gap-4 md:col-start-2 md:row-start-2 md:grid md:w-full md:grid-cols-4 md:justify-items-center xl:order-none xl:w-auto xl:flex-none xl:justify-start xl:gap-5"
+                    // Current item: dark text with a 2px underline in its own colour (red for Sale); hover a thin one.
+                    // Every item is semibold already, so marking one never changes its width. The underline is set on
+                    // the label's spans too (**:): a translated label is an inline grid (StableText), which a link's
+                    // underline doesn't reach.
+                    linkClassName="rounded text-sm font-semibold decoration-2 underline-offset-[6px] **:decoration-2 **:underline-offset-[6px] aria-[current=page]:underline aria-[current=page]:**:underline not-aria-[current=page]:hover:underline not-aria-[current=page]:hover:decoration-1 not-aria-[current=page]:hover:**:underline not-aria-[current=page]:hover:**:decoration-1"
+                  />
+                  <SearchForm
+                    action={`${base}/${locale}/search`}
+                    labels={{ placeholder: d.searchPlaceholder, submit: d.navSearch }}
+                    className="order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 xl:order-none xl:ml-auto xl:max-w-sm"
+                  />
+                  <div className="ml-auto flex shrink-0 items-center gap-2 md:col-start-2 md:row-start-1 xl:ml-0">
+                    {/* From md the languages sit here; on phones they are on the account screen. */}
+                    <div className="hidden md:block lg:block">
+                      <Suspense fallback={<LanguageButtonsFallback locales={store.locales} current={locale} base={base} />}>
+                        <LanguageButtons locales={store.locales} current={locale} base={base} />
+                      </Suspense>
+                    </div>
+                    <SellHeaderLink
+                      href={`${base}/${locale}/sell`}
+                      label={<StableText text={d.sell} variants={dictVariants("sell", store.locales)} />}
+                      ariaLabel={d.sellLabel}
+                    />
+                    <WishlistHeaderLink
+                      href={`${base}/${locale}/wishlist`}
+                      labels={{ wishlist: d.wishlist, count: d.wishlistLabel }}
+                      className="hidden md:inline-flex"
+                    />
+                    <CartButton
+                      href={`${base}/${locale}/cart`}
+                      locale={locale}
+                      labels={{ one: d.cartLabelOne, other: d.cartLabelOther }}
+                    />
+                  </div>
+                </div>
+              </header>
+              <HeaderHeight />
+              {/* Outlet · Neu · Second Story: under the search on phones, under the header above the title from md. */}
+              <Suspense>
+                <LineSwitcher
+                  tabs={lines.map((id) => ({ id, label: lineLabels[id] }))}
+                  home={`${base}/${locale}`}
+                  label={d.lines}
+                />
+              </Suspense>
+
+              {/* tabIndex -1: after leaving the account panel by a link, focus starts here on the new page. */}
+              {/* Bottom padding = the gap between home page sections (32px phones, 48px from md); the footer adds none. */}
+              <main id={MAIN_ID} tabIndex={-1} className="container-page flex-1 pt-6 pb-8 sm:pt-8 md:pb-12">
+                {children}
+              </main>
+
+              {/* Phones: only the copyright line (the information pages are in the account panel). */}
+              <footer className="border-t border-line">
+                <div className="container-page hidden gap-8 border-b border-line py-8 text-sm md:grid md:grid-cols-2 lg:grid-cols-4">
+                  {(["service", "legal"] as const).map((group) => (
+                    <nav key={group} aria-label={group === "service" ? d.footerService : d.footerLegal}>
+                      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                        {group === "service" ? d.footerService : d.footerLegal}
+                      </h2>
+                      <ul className="space-y-2">
+                        {STORE_PAGES.filter((p) => p.group === group).map((p) => (
+                          <li key={p.slug}>
+                            <Link href={`${base}/${locale}/info/${p.slug}`} className="hover:text-accent">
+                              {d[p.title]}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </nav>
+                  ))}
+                </div>
+                <p className="container-page py-6 text-xs text-muted">
+                  © {new Date().getFullYear()} <span className="uppercase">{store.name}</span>
+                </p>
+              </footer>
+
+              <FocusOnNavigate />
+              <StorefrontBottomBar
+                base={base}
+                locale={locale}
+                labels={{
+                  start: d.navHome,
+                  categories: d.categories,
+                  sell: d.sell,
+                  sellLabel: d.sellLabel,
+                  wishlist: d.wishlist,
+                  wishlistLabel: d.wishlistLabel,
+                  account: d.account,
+                  close: d.close,
+                }}
+                accountPanel={<AccountContent locales={store.locales} locale={locale} base={base} d={d} heading="h3" />}
               />
-            </Suspense>
-
-            {/* tabIndex -1: after leaving the account panel by a link, focus starts here on the new page. */}
-            {/* Bottom padding = the gap between home page sections (32px phones, 48px from md); the footer adds none. */}
-            <main id={MAIN_ID} tabIndex={-1} className="container-page flex-1 pt-6 pb-8 sm:pt-8 md:pb-12">
-              {children}
-            </main>
-
-            {/* Phones: only the copyright line (the information pages are in the account panel). */}
-            <footer className="border-t border-line">
-              <div className="container-page hidden gap-8 border-b border-line py-8 text-sm md:grid md:grid-cols-2 lg:grid-cols-4">
-                {(["service", "legal"] as const).map((group) => (
-                  <nav key={group} aria-label={group === "service" ? d.footerService : d.footerLegal}>
-                    <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-                      {group === "service" ? d.footerService : d.footerLegal}
-                    </h2>
-                    <ul className="space-y-2">
-                      {STORE_PAGES.filter((p) => p.group === group).map((p) => (
-                        <li key={p.slug}>
-                          <Link href={`${base}/${locale}/info/${p.slug}`} className="hover:text-accent">
-                            {d[p.title]}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </nav>
-                ))}
-              </div>
-              <p className="container-page py-6 text-xs text-muted">
-                © {new Date().getFullYear()} <span className="uppercase">{store.name}</span>
-              </p>
-            </footer>
-
-            <FocusOnNavigate />
-            <StorefrontBottomBar
-              base={base}
-              locale={locale}
-              labels={{
-                start: d.navHome,
-                categories: d.categories,
-                sell: d.sell,
-                sellLabel: d.sellLabel,
-                wishlist: d.wishlist,
-                wishlistLabel: d.wishlistLabel,
-                account: d.account,
-                close: d.close,
-              }}
-              accountPanel={<AccountContent locales={store.locales} locale={locale} base={base} d={d} heading="h3" />}
-            />
-          </WishlistProvider>
-        </CartCountProvider>
+            </WishlistProvider>
+          </CartCountProvider>
+        </StorefrontNavigationProvider>
       </body>
     </html>
   );
