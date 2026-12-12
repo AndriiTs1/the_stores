@@ -235,3 +235,30 @@ Source: 06-quality-standards.md §23–24; 07-roadmap.md §2, §26–27.
 Thematic summaries are not exhaustive individual ADRs. Source requirements remain binding.
 Full requirement-to-task mapping and semantic reconciliation remain pending.
 No application tests or database verification are claimed.
+
+## Supplemental decision — Digital Studio
+
+**ADR-INDEX-021 — ACCEPTED (concept only)**
+
+Date: 2026-12-11.
+
+Decision: Develop Digital Studio as a future internal
+module of THE STORES for product media acquisition,
+digitization and authorized catalog reuse.
+
+Constraints:
+
+- Prefer authorized existing photographs.
+- Avoid unnecessary photography duplication.
+- Preserve Store isolation and independent inventory.
+- Use actual condition photographs for Second Story.
+- Keep AI assistance separate from factual evidence.
+- Preserve existing Virtual Styling.
+- Preserve all existing roadmap tasks and priorities.
+
+Source: `05-integrations.md`,
+Digital Studio — approved product media direction.
+
+Implementation status: PLANNED.
+Detailed architecture and commercial validation pending.
+No production deployment or migration authorized.

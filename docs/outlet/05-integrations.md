@@ -1417,3 +1417,136 @@ No migration was created.
 No database was modified.
 
 No Production deployment was performed.
+
+## Digital Studio — approved product media direction
+
+Approved concept: 2026-12-11.
+
+Digital Studio is a future internal module of THE STORES,
+not a separate application or independent service architecture.
+
+### Media acquisition priority
+
+1. Authorized manufacturer and brand catalogs.
+2. Authorized existing Store catalogs.
+3. Smartphone photography by Store employees.
+4. Optional professional digitization service.
+
+Never require repeated photography when suitable,
+accurate and authorized media already exists.
+
+### Photography standards
+
+Recommended total photographs per product or color:
+
+- Clothing: 3–5.
+- Footwear: 4–6.
+- Bags: 4–6.
+- Accessories: 2–4.
+- Watches: 3–5.
+- Second Story: 4–8.
+
+These category-specific totals refine the earlier
+general additional-image recommendation.
+
+Publication policy for future implementation:
+
+- New and Outlet: at least one accurate photograph.
+- Second Story: at least three actual item photographs.
+- All known material defects must be documented.
+- Draft products may have no photographs.
+- Initial gallery target: up to twelve photographs.
+- Additional defect evidence must not be suppressed.
+
+Existing publication behavior remains unchanged
+until the relevant implementation is approved.
+
+Preserve the existing 3:4 display standard,
+1800 x 2400 recommended original resolution,
+private originals and approved public derivatives.
+
+Do not crop important product details or upscale
+images unnecessarily.
+
+### Responsive gallery
+
+- One photograph: no redundant thumbnail navigation.
+- Two or more: accessible image selection.
+- Many photographs: scrollable thumbnail navigation.
+- Desktop: height-aware primary image.
+- Mobile: natural scrolling and touch-friendly navigation.
+- Preserve image proportions and meaningful details.
+- No empty thumbnail slots.
+- Support accessible image enlargement.
+- Preserve localized alternatives and attribution.
+
+### Product and variant associations
+
+Reuse suitable photographs across size variants
+when their visual appearance is identical.
+
+Associate photographs with the correct model,
+color, variant or individual physical item.
+
+Second Story condition photographs must represent
+the actual item being sold.
+
+### Authorized shared product library
+
+Future cross-Store reuse requires:
+
+- Verified product and color identity.
+- Explicit image usage rights.
+- Authorized publication and reuse scope.
+- Independent Store prices and inventory.
+- Tenant isolation and access control.
+- No disclosure of private media or commercial data.
+
+Shared catalog identity and matching architecture
+require separate design and validation.
+
+### Mobile digitization
+
+Provide guided smartphone photography,
+manual product identification, media review,
+sorting and authorized publication.
+
+Camera barcode scanning, supplier integrations
+and AI retain their existing roadmap priorities.
+
+### AI assistance
+
+Future AI may assist with background removal,
+orientation, lighting, sharpness, recognition,
+description and localization.
+
+Human review is required before publication.
+
+AI must not fabricate product views, alter the
+actual color, material, shape or condition,
+or conceal defects.
+
+Virtual Styling remains separate from factual
+product photography.
+
+### Implementation boundaries
+
+This direction refines existing media requirements.
+It does not authorize schema changes, migrations,
+new infrastructure or production deployment.
+
+Preserve MEDIA-01 through MEDIA-12 and the
+existing security, storage and quality requirements.
+
+Relevant existing roadmap tasks include:
+
+- ROAD-DIGITAL-09.
+- ROAD-DIGITAL-10.
+- ROAD-COMMERCE-17.
+- ROAD-PILOT-17.
+
+No existing task is marked implemented or verified.
+No roadmap priority is changed.
+
+Exact task mapping, commercial pricing, supplier
+rights and pilot photography costs remain pending.
