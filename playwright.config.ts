@@ -16,6 +16,21 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
   },
   projects: [
+    {
+      name: "checkout-webkit",
+      testMatch: [
+        "**/checkout-summary.e2e.ts",
+        "**/checkout-email.e2e.ts",
+        "**/checkout-postcode.e2e.ts",
+        "**/checkout-text.e2e.ts",
+        "**/checkout-phone.e2e.ts",
+        "**/checkout-validation.e2e.ts",
+      ],
+      use: {
+        ...devices["Desktop Safari"],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
     { name: "chromium", testIgnore: MOBILE_LAYOUT, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "iphone-webkit", testMatch: MOBILE_LAYOUT, use: { ...devices["iPhone 14"] } },
     {

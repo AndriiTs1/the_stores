@@ -21,7 +21,16 @@ export type CheckoutMode = "stripe" | "test" | "closed";
 
 export function checkoutMode(env: Record<string, string | undefined> = process.env): CheckoutMode {
   if (env.STRIPE_SECRET_KEY) return "stripe";
-  return env.VERCEL_ENV === "preview" || env.VERCEL_ENV === "production" ? "closed" : "test";
+
+  if (
+    env.VERCEL_ENV === "preview" ||
+    env.VERCEL_ENV === "production"
+  ) return "closed";
+
+  return env.NODE_ENV === "development" ||
+    env.NODE_ENV === "test"
+    ? "test"
+    : "closed";
 }
 
 const STRIPE_LOCALES = { de: "de", fr: "fr", it: "it", en: "en" } as const;
@@ -36,9 +45,17 @@ export async function createCheckoutSession(params: {
   items: { title: string; options: Record<string, string>; unitPrice: number; quantity: number }[];
   successUrl: string;
   cancelUrl: string;
+  expiresAt: number;
 }) {
   const s = getStripe();
   if (!s) throw new Error("Stripe is not configured");
+
+  if (
+    !Number.isSafeInteger(params.expiresAt) ||
+    params.expiresAt <= 0
+  ) {
+    throw new Error("INVALID_PAYMENT_EXPIRATION");
+  }
 
   const currency = params.currency.toLowerCase();
   const session = await s.checkout.sessions.create({
@@ -67,9 +84,11 @@ export async function createCheckoutSession(params: {
     ],
     metadata: { orderId: params.orderId, store: params.storeSlug },
     payment_intent_data: { metadata: { orderId: params.orderId } },
-    expires_at: Math.floor(Date.now() / 1000) + 60 * 60, // 1 h, then stock is released
+    expires_at: params.expiresAt,
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
+  }, {
+    idempotencyKey: `checkout-session:v1:${params.orderId}`,
   });
 
   return session;

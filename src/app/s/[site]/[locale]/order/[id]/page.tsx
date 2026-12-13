@@ -1,12 +1,23 @@
+import {
+  resumeOrderPaymentWithFeedback,
+  completeCheckout,
+} from "../../actions";
+import { ClearCheckoutDraft } from "./clear-checkout-draft";
+import { getOrderPresentation } from "@/lib/order-presentation";
+
+import { ResumePaymentForm } from "./resume-payment-form";
+
+import { cookies } from "next/headers";
+import {
+  orderAccessCookieName,
+  verifyOrderAccessToken,
+} from "@/lib/order-access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderSummary } from "@/components/order-summary";
 import { db } from "@/lib/db";
 import { getDict, optionLabel } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
-import { markOrderPaid } from "@/lib/orders";
-import { getStripe } from "@/lib/payments";
-import { ClearCheckoutDraft } from "./clear-checkout-draft";
 import { getBase, getStoreAndLocale, languageAlternates } from "@/lib/tenant";
 
 export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]/order/[id]">) {
@@ -18,52 +29,42 @@ export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]
   };
 }
 
-export default async function OrderPage({ params, searchParams }: PageProps<"/s/[site]/[locale]/order/[id]">) {
+export default async function OrderPage({ params }: PageProps<"/s/[site]/[locale]/order/[id]">) {
   const { site, locale: rawLocale, id } = await params;
-  const { session_id } = await searchParams;
   const { store, locale } = await getStoreAndLocale(site, rawLocale);
   const base = await getBase();
   const d = getDict(locale);
 
-  let order = await db.order.findFirst({ where: { id, storeId: store.id }, include: { items: true } });
-  if (!order) notFound();
+  const accessToken = (await cookies()).get(
+    orderAccessCookieName(store.id, id),
+  )?.value;
 
-  // Returning from Stripe: confirm right away instead of waiting for the webhook.
-  const stripe = getStripe();
-  if (order.status === "PENDING" && stripe && typeof session_id === "string" && session_id === order.paymentRef) {
-    const session = await stripe.checkout.sessions.retrieve(session_id);
-    if (
-      session.payment_status === "paid" &&
-      session.mode === "payment" &&
-      session.id === order.paymentRef &&
-      order.paymentProvider === "stripe" &&
-      session.amount_total === order.total &&
-      session.currency?.toLowerCase() === order.currency.toLowerCase()
-    ) {
-      const result = await markOrderPaid(order.id, "stripe", session.id);
-      if (result.count === 1) {
-        order = { ...order, status: "PAID" };
-      } else {
-        const current = await db.order.findUnique({
-          where: { id: order.id },
-          select: { status: true },
-        });
-        if (current) order = { ...order, status: current.status };
-      }
-    }
+  if (!verifyOrderAccessToken(accessToken, store.id, id)) {
+    notFound();
   }
 
-  const paid = order.status === "PAID" || order.status === "FULFILLED";
+  const order = await db.order.findFirst({ where: { id, storeId: store.id }, include: { items: true } });
+  if (!order) notFound();
+
+  const presentation = getOrderPresentation(order.status, locale);
 
   return (
     <div className="mx-auto max-w-2xl py-4 sm:py-8">
-      <ClearCheckoutDraft storeId={store.id} />
-      <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{d.thanks}</h1>
+      {presentation.paid && order.checkoutKey && (
+        <ClearCheckoutDraft
+          storeId={store.id}
+          checkoutKey={order.checkoutKey}
+          complete={completeCheckout.bind(
+            null, site, locale, order.id,
+          )}
+        />
+      )}
+      <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{presentation.title}</h1>
       <p className="mt-2 text-muted">
         {d.orderNumber}: <span className="font-semibold text-foreground">#{order.number}</span>
       </p>
-      <p className={`mt-4 rounded-md px-4 py-3 text-sm ${paid ? "bg-green-50 text-green-800" : "bg-surface"}`}>
-        {paid ? d.orderPaid : order.status === "PENDING" ? d.orderPending : order.status}
+      <p className={`mt-4 rounded-md px-4 py-3 text-sm ${presentation.paid ? "bg-green-50 text-green-800" : "bg-surface"}`}>
+        {presentation.message}
       </p>
 
       <ul className="mt-8 space-y-2 border-y border-line py-4 text-sm">
@@ -94,6 +95,42 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/s/
           vatAmount={order.vatAmount}
         />
       </div>
+
+      {(order.status === "PENDING" || order.status === "CANCELLED") && (
+        <>
+          {order.status === "PENDING" &&
+            (
+              (order.paymentProvider === "stripe" &&
+                order.paymentRef) ||
+              (order.paymentProvider === null &&
+                !order.paymentRef &&
+                order.checkoutKey &&
+                order.checkoutFingerprint &&
+                order.paymentOrigin &&
+                order.paymentExpiresAt &&
+                order.locale === locale)
+            ) && (
+              <ResumePaymentForm
+                locale={locale}
+                action={resumeOrderPaymentWithFeedback.bind(
+                  null, site, locale, order.id,
+                )}
+              />
+            )}
+          <form
+          method="post"
+          action={`${base}/${locale}/checkout/cancel`}
+          className="mt-6"
+        >
+          <input type="hidden" name="order" value={order.id} />
+          <button type="submit" className="btn w-full sm:w-auto">
+            {order.status === "PENDING"
+              ? d.cancelPayment
+              : d.restoreOrderCart}
+          </button>
+        </form>
+        </>
+      )}
 
       <Link href={`${base}/${locale}`} className="btn mt-10">
         {d.continueShopping}

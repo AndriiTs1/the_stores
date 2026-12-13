@@ -1,10 +1,40 @@
 "use client";
 
 import { useEffect } from "react";
-import { checkoutDraftKey, clearCheckoutDraft } from "@/lib/checkout-draft";
+import {
+  checkoutDraftKey,
+  clearMatchingCheckoutDraft,
+} from "@/lib/checkout-draft";
 
-/** The order exists, so the checkout form draft is no longer needed. */
-export function ClearCheckoutDraft({ storeId }: { storeId: string }) {
-  useEffect(() => clearCheckoutDraft(checkoutDraftKey(storeId)), [storeId]);
+export function ClearCheckoutDraft({
+  storeId,
+  checkoutKey,
+  complete,
+}: {
+  storeId: string;
+  checkoutKey: string;
+  complete: () => Promise<boolean>;
+}) {
+  useEffect(() => {
+    let active = true;
+
+    void complete()
+      .then(confirmed => {
+        if (active && confirmed) {
+          clearMatchingCheckoutDraft(
+            checkoutDraftKey(storeId),
+            checkoutKey,
+          );
+        }
+      })
+      .catch(() => {
+        // Preserve the draft if completion cannot be confirmed.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [storeId, checkoutKey, complete]);
+
   return null;
 }

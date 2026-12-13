@@ -6,8 +6,20 @@ import { computeCart, formatMoney } from "@/lib/money";
 import { checkoutMode } from "@/lib/payments";
 import { getBase, getStoreAndLocale, languageAlternates } from "@/lib/tenant";
 import { checkoutDraftKey } from "@/lib/checkout-draft";
-import { placeOrder } from "../actions";
+import { cookies } from "next/headers";
+import { db } from "@/lib/db";
+import {
+  orderAccessCookieName,
+  verifyOrderAccessToken,
+} from "@/lib/order-access";
+import {
+  checkoutCartCookieName,
+  verifyCartIdentity,
+} from "@/lib/checkout-cart-identity";
+import { placeOrderWithIdentity } from "../actions";
 import { CheckoutForm } from "./checkout-form";
+import { getDeliveryMarket } from "@/lib/delivery-market";
+import { ProductImage } from "@/components/product-image";
 
 export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]/checkout">) {
   const { site, locale } = await params;
@@ -18,11 +30,6 @@ export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]
   };
 }
 
-const COUNTRY_NAMES = {
-  CH: { de: "Schweiz", fr: "Suisse", it: "Svizzera", en: "Switzerland" },
-  LI: { de: "Liechtenstein", fr: "Liechtenstein", it: "Liechtenstein", en: "Liechtenstein" },
-};
-
 export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[locale]/checkout">) {
   const { site, locale: rawLocale } = await params;
   const { store, locale } = await getStoreAndLocale(site, rawLocale);
@@ -31,54 +38,224 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
   const mode = checkoutMode();
 
   const lines = await getCartLines(store.id, locale);
-  if (lines.length === 0) redirect(`${base}/${locale}/cart`);
+  if (lines.length === 0) {
+    const cookieStore = await cookies();
+    const identity = cookieStore.get(
+      checkoutCartCookieName(store.id),
+    )?.value;
+
+    const key = verifyCartIdentity(identity, store.id);
+
+    if (key) {
+      const existing = await db.order.findUnique({
+        where: {
+          storeId_checkoutKey: {
+            storeId: store.id,
+            checkoutKey: key,
+          },
+        },
+        select: { id: true },
+      });
+
+      if (
+        existing &&
+        verifyOrderAccessToken(
+          cookieStore.get(
+            orderAccessCookieName(store.id, existing.id),
+          )?.value,
+          store.id,
+          existing.id,
+        )
+      ) {
+        redirect(`${base}/${locale}/order/${existing.id}`);
+      }
+    }
+
+    redirect(`${base}/${locale}/cart`);
+  }
   const totals = computeCart(lines, store);
+  const checkoutIdentity =
+    (await cookies()).get(
+      checkoutCartCookieName(store.id),
+    )?.value ?? "";
+
+  if (
+    mode !== "closed" &&
+    !verifyCartIdentity(checkoutIdentity, store.id)
+  ) {
+    redirect(`${base}/${locale}/checkout/initialize`);
+  }
+  const currentCheckoutKey = verifyCartIdentity(
+    checkoutIdentity, store.id,
+  );
+
+  if (currentCheckoutKey) {
+    const existingOrder = await db.order.findUnique({
+      where: {
+        storeId_checkoutKey: {
+          storeId: store.id,
+          checkoutKey: currentCheckoutKey,
+        },
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (existingOrder) {
+      const accessToken = (await cookies()).get(
+        orderAccessCookieName(store.id, existingOrder.id),
+      )?.value;
+
+      if (verifyOrderAccessToken(
+        accessToken, store.id, existingOrder.id,
+      )) {
+        redirect(`${base}/${locale}/order/${existingOrder.id}`);
+      }
+
+      redirect(`${base}/${locale}/cart`);
+    }
+  }
+
   const fmt = (n: number) => formatMoney(n, locale, store.currency);
+  const financialSummary = (
+    <OrderSummary
+      variant="fintech"
+      showHeading={false}
+      d={d}
+      locale={locale}
+      currency={store.currency}
+      vatRateBp={store.vatRateBp}
+      {...totals}
+    />
+  );
   const summary = (
     <>
-      <LineList lines={lines} d={d} fmt={fmt} />
-      <div className="border-t border-line pt-4">
-        <OrderSummary d={d} locale={locale} currency={store.currency} vatRateBp={store.vatRateBp} {...totals} />
-      </div>
+      <details className="group/items min-w-0 border-y border-line">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-md py-3 text-sm font-medium focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-meta [&::-webkit-details-marker]:hidden">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-5 shrink-0"
+          >
+            <path d="M5 7h14l1 14H4L5 7Z" />
+            <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+          </svg>
+
+          <span className="min-w-0 flex-1">
+            {d.cart} ({totals.count})
+          </span>
+
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            className="size-4 shrink-0 text-muted transition-transform group-open/items:rotate-180"
+          >
+            <path d="m4 6 4 4 4-4" />
+          </svg>
+        </summary>
+
+        <div className="max-h-[min(320px,40svh)] overflow-y-auto overscroll-contain pt-3 pb-4 xl:max-h-[min(200px,25svh)]">
+          <LineList lines={lines} d={d} fmt={fmt} />
+        </div>
+      </details>
+
+      {financialSummary}
     </>
   );
 
   return (
-    <div className="mx-auto grid w-full gap-6 lg:max-w-[1100px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-8">
-      <h1 className="text-2xl font-black tracking-tight sm:text-3xl lg:col-span-2">{d.checkout}</h1>
+    <div className="mx-auto grid w-full max-w-[1200px] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(320px,42%)] xl:gap-x-8 content-start items-start min-h-[calc(100svh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-56px)] sm:min-h-[calc(100svh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-64px)] md:min-h-[calc(100svh-var(--header-h,108px)-80px)]">
+      <h1 className="text-2xl font-black tracking-tight sm:text-3xl xl:col-span-2">{d.checkout}</h1>
 
-      {/* Phone and tablet: summary collapsed into one line above the form. */}
-      <details className="group rounded-lg bg-surface lg:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-          <span className="truncate">
-            {d.cart} ({totals.count})
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="num">{fmt(totals.total)}</span>
+      {/* Phone and tablet: one expandable order summary. */}
+      <details className="group/mobile min-w-0 rounded-xl border border-line bg-background xl:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-3 min-[360px]:gap-3 min-[360px]:px-4 text-sm font-semibold focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-meta [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-1.5 min-[360px]:gap-2">
             <svg
-              aria-hidden
-              viewBox="0 0 16 16"
-              className="size-4 text-muted transition-transform group-open:rotate-180"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4 shrink-0 min-[360px]:size-5"
             >
-              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M5 7h14l1 14H4L5 7Z" />
+              <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+            </svg>
+
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {d.summary} ({totals.count})
+            </span>
+          </span>
+
+          <span className="flex shrink-0 items-center gap-1 min-[360px]:gap-2">
+            <span className="whitespace-nowrap tabular-nums">
+              {fmt(totals.total)}
+            </span>
+
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="size-4 shrink-0 text-muted transition-transform group-open/mobile:rotate-180"
+            >
+              <path
+                d="M4 6l4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
             </svg>
           </span>
         </summary>
-        <div className="space-y-4 px-4 pb-4">{summary}</div>
+
+        <div className="min-w-0 space-y-4 border-t border-line px-4 pb-4 pt-3">
+          <div className="max-h-[min(320px,40svh)] overflow-y-auto overscroll-contain border-b border-line pb-3">
+            <LineList lines={lines} d={d} fmt={fmt} />
+          </div>
+
+          {financialSummary}
+        </div>
       </details>
 
       <CheckoutForm
-        action={placeOrder.bind(null, site, locale)}
+        action={placeOrderWithIdentity.bind(
+          null,
+          site,
+          locale,
+          checkoutIdentity,
+        )}
         draftKey={checkoutDraftKey(store.id)}
+        draftAttempt={verifyCartIdentity(
+          checkoutIdentity, store.id,
+        ) ?? ""}
         locale={locale}
         labels={{
-          contact: d.contact,
-          shipping: d.shipping,
+          contact: d.checkoutPersonalDetails,
+          salutation: d.checkoutSalutation,
+          salutationNone: d.checkoutSalutationNone,
+          salutationMr: d.checkoutSalutationMr,
+          salutationMs: d.checkoutSalutationMs,
+          addressDetails: d.checkoutAddressDetails,
+          shipping: d.checkoutShippingAddress,
           shippingMethodInfo: d.shippingMethodInfo,
           securePaymentInfo: d.securePaymentInfo,
           shippingCost: totals.shipping === 0 ? d.free : fmt(totals.shipping),
           email: d.email,
-          phone: d.phone,
+          phone: d.checkoutPhoneOptional,
           name: d.name,
           address: d.address,
           zip: d.zip,
@@ -86,17 +263,14 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
           country: d.country,
           submit: mode === "closed" ? d.ordersClosed : `${mode === "test" ? d.confirmOrder : d.payNow} · ${fmt(totals.total)}`,
         }}
-        countries={(["CH", "LI"] as const).map((c) => ({
-          value: c,
-          label: COUNTRY_NAMES[c][locale],
-        }))}
+        countries={getDeliveryMarket(locale).all}
         closed={mode === "closed"}
         paymentMode={mode}
         note={mode === "test" ? d.testModeNote : undefined}
       />
 
       {/* Desktop: summary in a sticky column on the right. */}
-      <aside className="hidden h-fit space-y-4 rounded-lg bg-surface p-5 lg:sticky lg:top-24 lg:block">
+      <aside className="hidden h-fit min-w-0 space-y-4 rounded-xl border border-line bg-background p-4 xl:sticky xl:top-[calc(var(--header-h,108px)+16px)] xl:block">
         <h2 className="font-semibold">{d.summary}</h2>
         {summary}
       </aside>
@@ -104,20 +278,54 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
   );
 }
 
-function LineList({ lines, d, fmt }: { lines: CartLine[]; d: Dict; fmt: (n: number) => string }) {
+function LineList({
+  lines,
+  d,
+  fmt,
+}: {
+  lines: CartLine[];
+  d: Dict;
+  fmt: (n: number) => string;
+}) {
   return (
-    <ul className="space-y-2 text-sm">
+    <ul className="min-w-0 divide-y divide-line">
       {lines.map((l) => (
-        <li key={l.variantId} className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-          <span className="min-w-0">
-            {l.quantity} × {l.title}
-            <span className="block truncate text-xs text-muted">
-              {Object.entries(l.options)
-                .map(([k, v]) => `${optionLabel(k, d)}: ${v}`)
-                .join(" · ")}
+        <li
+          key={l.variantId}
+          className="grid min-w-0 grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[60px_minmax(0,1fr)]"
+        >
+          <div className="row-span-2 min-w-0">
+            <ProductImage
+              src={l.image}
+              title={l.title}
+              sizes="(min-width: 640px) 60px, 48px"
+              className="[&_img]:object-contain"
+            />
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-sm font-semibold leading-snug [overflow-wrap:anywhere]">
+              {l.title}
+            </p>
+
+            {Object.keys(l.options).length > 0 && (
+              <p className="mt-1 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
+                {Object.entries(l.options)
+                  .map(([k, v]) => `${optionLabel(k, d)}: ${v}`)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
+
+          <div className="col-start-2 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="text-xs text-muted">
+              {d.quantity}: {l.quantity}
             </span>
-          </span>
-          <span className="num">{fmt(l.lineTotal)}</span>
+
+            <span className="ml-auto min-w-0 max-w-full text-right text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
+              {fmt(l.lineTotal)}
+            </span>
+          </div>
         </li>
       ))}
     </ul>

@@ -97,14 +97,14 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                   <HomeLink
                     href={`${base}/${locale}`}
                     translate="no"
-                    className="min-w-0 break-words md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl"
+                    className="min-w-0 break-words md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl xl:shrink-0"
                   >
                     {store.name}
                   </HomeLink>
                   <StoreNav
                     items={nav}
                     label={d.mainNav}
-                    className="hidden shrink-0 gap-4 md:col-start-2 md:row-start-2 md:grid md:w-full md:grid-cols-4 md:justify-items-center xl:order-none xl:w-auto xl:flex-none xl:justify-start xl:gap-5"
+                    className="hidden shrink-0 gap-4 md:col-start-2 md:row-start-2 md:grid md:w-full md:grid-cols-4 md:justify-items-center xl:order-none xl:flex xl:w-auto xl:flex-none xl:justify-start xl:gap-5"
                     // Current item: dark text with a 2px underline in its own colour (red for Sale); hover a thin one.
                     // Every item is semibold already, so marking one never changes its width. The underline is set on
                     // the label's spans too (**:): a translated label is an inline grid (StableText), which a link's
@@ -114,7 +114,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                   <SearchForm
                     action={`${base}/${locale}/search`}
                     labels={{ placeholder: d.searchPlaceholder, submit: d.navSearch }}
-                    className="order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 xl:order-none xl:ml-auto xl:max-w-sm"
+                    className="order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 xl:order-none xl:ml-auto xl:min-w-0 xl:flex-1 xl:max-w-sm"
                   />
                   <div className="ml-auto flex shrink-0 items-center gap-2 md:col-start-2 md:row-start-1 xl:ml-0">
                     {/* From md the languages sit here; on phones they are on the account screen. */}

@@ -1,15 +1,34 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useSyncExternalStore } from "react";
-import { Controller, useForm, type FieldPath, type UseFormRegisterReturn } from "react-hook-form";
+import { startTransition, useActionState, useCallback, useEffect, useId, useSyncExternalStore } from "react";
+import { Controller, useForm, type FieldErrors, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Select } from "@/components/ui/select";
+import { CountrySelect } from "@/components/ui/country-select";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { checkoutSchema, errorText, type CheckoutInput } from "@/lib/validation";
-import { CHECKOUT_DEFAULTS as DEFAULTS, readCheckoutDraft as readDraft } from "@/lib/checkout-draft";
+import { CHECKOUT_DEFAULTS as DEFAULTS, readCheckoutDraft as readDraft, prepareCheckoutDraft, writeCheckoutDraft, bindCheckoutDraft } from "@/lib/checkout-draft";
 import type { CheckoutState } from "../actions";
+import type { DeliveryCountry } from "@/lib/delivery-market";
+
+const CHECKOUT_FIELD_ORDER = [
+  "salutation",
+  "name",
+  "email",
+  "phone",
+  "country",
+  "zip",
+  "city",
+  "street",
+  "addressDetails",
+] as const satisfies readonly (keyof CheckoutInput)[];
 
 type Labels = {
   contact: string;
+  salutation: string;
+  salutationNone: string;
+  salutationMr: string;
+  salutationMs: string;
+  addressDetails: string;
   shipping: string;
   shippingMethodInfo: string;
   securePaymentInfo: string;
@@ -27,6 +46,7 @@ type Labels = {
 export function CheckoutForm({
   action,
   draftKey,
+  draftAttempt = "",
   locale,
   labels,
   countries,
@@ -35,16 +55,31 @@ export function CheckoutForm({
   note,
 }: {
   action: (state: CheckoutState, formData: FormData) => Promise<CheckoutState>;
-  /** sessionStorage key (per store): what was typed survives a language switch or reload. */
+  /** sessionStorage key (per store): preserves entered data during client navigation. */
   draftKey: string;
+  draftAttempt?: string;
   locale: string;
   labels: Labels;
-  countries: { value: CheckoutInput["country"]; label: string }[];
+  countries: DeliveryCountry[];
   /** Orders are switched off: the button stays disabled (labels.submit then says so). */
   closed?: boolean;
   paymentMode: "stripe" | "test" | "closed";
   note?: string;
 }) {
+  const id = useId();
+
+  const focusFirstError = useCallback((
+    fieldErrors: Partial<Record<keyof CheckoutInput, unknown>>,
+  ) => {
+    const first = CHECKOUT_FIELD_ORDER.find(
+      (name) => fieldErrors[name],
+    );
+
+    if (first) {
+      document.getElementById(`${id}-${first}`)?.focus();
+    }
+  }, [id]);
+
   const [state, formAction, isPending] = useActionState(action, {});
   const {
     register,
@@ -54,41 +89,80 @@ export function CheckoutForm({
     reset,
     subscribe,
     trigger,
-    formState: { errors },
+    getValues,
+    formState: { errors, dirtyFields },
   } = useForm<CheckoutInput>({
     resolver: zodResolver(checkoutSchema),
     mode: "onTouched",
+    shouldFocusError: false,
     defaultValues: DEFAULTS,
   });
 
-  // Restore the draft once; fields that had content are re-validated, so errors show in the new language.
-  useEffect(() => {
-    const draft = readDraft(draftKey);
-    if (!draft) return;
-    reset({ ...DEFAULTS, ...draft }, { keepDefaultValues: true });
-    const filled = (Object.keys(draft) as (keyof CheckoutInput)[]).filter((k) => k !== "country" && draft[k]);
-    if (filled.length) trigger(filled);
-  }, [draftKey, reset, trigger]);
+  // Subscribe to dirty fields for RHF's keepDirtyValues restoration.
+  void dirtyFields;
 
+  // Restore before subscribing, so initialization cannot overwrite the saved draft.
   useEffect(() => {
-    return subscribe({
+    prepareCheckoutDraft(draftKey);
+    bindCheckoutDraft(draftKey, draftAttempt);
+
+    const draft = readDraft(draftKey);
+
+    if (draft) {
+      reset(
+        { ...DEFAULTS, ...draft },
+        {
+          keepDefaultValues: true,
+          keepDirtyValues: true,
+        },
+      );
+    }
+
+    const unsubscribe = subscribe({
       formState: { values: true },
       callback: ({ values }) => {
-        try {
-          sessionStorage.setItem(draftKey, JSON.stringify(values));
-        } catch {
-          // storage unavailable (private mode): the form still works, only without a draft
-        }
+        writeCheckoutDraft(draftKey, values);
       },
     });
-  }, [draftKey, subscribe]);
+
+    const currentValues = getValues();
+
+    const hasEnteredValues = (
+      Object.keys(DEFAULTS) as (keyof CheckoutInput)[]
+    ).some((key) => currentValues[key] !== DEFAULTS[key]);
+
+    if (draft || hasEnteredValues) {
+      writeCheckoutDraft(draftKey, currentValues);
+    }
+
+    if (draft) {
+      const filled = (
+        Object.keys(draft) as (keyof CheckoutInput)[]
+      ).filter((key) => key !== "country" && draft[key]);
+
+      if (filled.length) void trigger(filled);
+    }
+
+    return unsubscribe;
+  }, [draftKey, draftAttempt, reset, subscribe, trigger, getValues]);
 
   // The server re-validates with the same schema; show its errors on the same fields.
   useEffect(() => {
-    for (const [field, code] of Object.entries(state.fieldErrors ?? {})) {
-      setError(field as FieldPath<CheckoutInput>, { type: "server", message: code }, { shouldFocus: true });
+    const serverErrors = state.fieldErrors ?? {};
+
+    for (const name of CHECKOUT_FIELD_ORDER) {
+      const code = serverErrors[name];
+
+      if (code) {
+        setError(name, {
+          type: "server",
+          message: code,
+        });
+      }
     }
-  }, [state, setError]);
+
+    focusFirstError(serverErrors);
+  }, [state, setError, focusFirstError]);
 
   const onValid = (values: CheckoutInput) => {
     const formData = new FormData();
@@ -96,7 +170,12 @@ export function CheckoutForm({
     startTransition(() => formAction(formData));
   };
 
-  const id = useId();
+  const onInvalid = (
+    fieldErrors: FieldErrors<CheckoutInput>,
+  ) => {
+    focusFirstError(fieldErrors);
+  };
+
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -114,10 +193,70 @@ export function CheckoutForm({
 
   return (
     // `action` is the no-JS fallback; with JS, handleSubmit validates first and calls preventDefault.
-    <form action={formAction} onSubmit={handleSubmit(onValid)} noValidate className="space-y-6 lg:rounded-lg lg:border lg:border-line lg:p-5">
-      <section className="space-y-3">
-        <h2 className="font-semibold">{labels.contact}</h2>
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+    <form action={formAction} onSubmit={handleSubmit(onValid, onInvalid)} noValidate className="@container h-fit min-w-0 self-start space-y-5 xl:space-y-3 xl:rounded-xl xl:border xl:border-line xl:bg-background xl:p-4">
+      <div className="grid min-w-0 gap-5 @min-[560px]:grid-cols-2 @min-[560px]:gap-4">
+        <section className="min-w-0 space-y-3 xl:space-y-2">
+          <h2 className="font-semibold">{labels.contact}</h2>
+
+          <fieldset className="min-w-0">
+            <legend className="mb-1 text-sm font-medium leading-snug text-foreground">
+              {labels.salutation}
+            </legend>
+            <Controller
+              control={control}
+              name="salutation"
+              render={({ field: salutation }) => (
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="hidden"
+                    name={salutation.name}
+                    value={salutation.value ?? ""}
+                  />
+                  {([
+                    ["mr", labels.salutationMr],
+                    ["ms", labels.salutationMs],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      id={
+                        value === "mr"
+                          ? field("salutation").id
+                          : undefined
+                      }
+                      aria-describedby={
+                        field("salutation").error
+                          ? field("salutation").errorId
+                          : undefined
+                      }
+                      aria-pressed={salutation.value === value}
+                      onBlur={salutation.onBlur}
+                      onClick={() =>
+                        salutation.onChange(
+                          salutation.value === value ? "" : value
+                        )
+                      }
+                      className="flex min-h-12 min-w-0 items-center justify-center rounded-md border border-line bg-background px-2 text-sm transition-colors hover:bg-surface aria-pressed:border-foreground aria-pressed:bg-surface aria-pressed:font-medium xl:min-h-10"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            <FieldError
+              id={field("salutation").errorId}
+              message={field("salutation").error}
+            />
+          </fieldset>
+
+          <TextField
+            {...field("name")}
+            label={labels.name}
+            autoComplete="name"
+            aria-required
+            reg={register("name")}
+          />
           <TextField
             {...field("email")}
             label={labels.email}
@@ -126,29 +265,73 @@ export function CheckoutForm({
             aria-required
             reg={register("email")}
           />
-          <TextField {...field("phone")} label={labels.phone} type="tel" autoComplete="tel" reg={register("phone")} />
-        </div>
-      </section>
+          {hydrated ? (
+            <div className="min-w-0">
+              <label
+                htmlFor={field("phone").id}
+                className="mb-1 block text-sm font-medium leading-snug text-foreground"
+              >
+                {labels.phone}
+              </label>
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field: f }) => (
+                  <PhoneInput
+                    id={field("phone").id}
+                    name={f.name}
+                    value={f.value}
+                    onChange={f.onChange}
+                    onBlur={f.onBlur}
+                    inputRef={f.ref}
+                    locale={locale}
+                    invalid={!!field("phone").error}
+                    describedBy={
+                      field("phone").error
+                        ? field("phone").errorId
+                        : undefined
+                    }
+                  />
+                )}
+              />
+              <FieldError
+                id={field("phone").errorId}
+                message={field("phone").error}
+              />
+            </div>
+          ) : (
+            <TextField
+              {...field("phone")}
+              label={labels.phone}
+              type="tel"
+              autoComplete="tel"
+              reg={register("phone")}
+            />
+          )}
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">{labels.shipping}</h2>
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-          <TextField {...field("name")} label={labels.name} autoComplete="name" aria-required reg={register("name")} />
+        </section>
+
+        <section className="min-w-0 space-y-3 border-t border-line pt-4 @min-[560px]:border-t-0 @min-[560px]:pt-0 xl:space-y-2">
+          <h2 className="font-semibold">{labels.shipping}</h2>
           <div className="min-w-0">
-            <label htmlFor={field("country").id} className="label">
+            <label htmlFor={field("country").id} className="mb-1 block text-sm font-medium leading-snug text-foreground">
               {labels.country}
             </label>
             <Controller
               control={control}
               name="country"
               render={({ field: f }) => (
-                <Select
+                <CountrySelect
                   id={field("country").id}
                   name={f.name}
                   value={f.value}
                   onValueChange={f.onChange}
                   onBlur={f.onBlur}
-                  options={countries}
+                  countries={countries}
+                  locale={locale}
+                  ariaLabel={labels.country}
+                  inputRef={f.ref}
+                  className="h-12 xl:h-10 text-base border-line focus:border-meta aria-[invalid=true]:border-accent"
                   invalid={!!field("country").error}
                   describedBy={field("country").error ? field("country").errorId : undefined}
                 />
@@ -156,17 +339,8 @@ export function CheckoutForm({
             />
             <FieldError id={field("country").errorId} message={field("country").error} />
           </div>
-        </div>
-        {/* Phone: one column · tablet: street, then PLZ | city · desktop: street | PLZ | city in one row. */}
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[7rem_minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_6rem_minmax(0,1.3fr)]">
-          <TextField
-            {...field("street")}
-            className="sm:col-span-2 lg:col-span-1"
-            label={labels.address}
-            autoComplete="street-address"
-            aria-required
-            reg={register("street")}
-          />
+
+          <div className="grid min-w-0 grid-cols-[minmax(5rem,1fr)_minmax(0,2fr)] gap-2">
           <TextField
             {...field("zip")}
             label={labels.zip}
@@ -182,8 +356,24 @@ export function CheckoutForm({
             aria-required
             reg={register("city")}
           />
-        </div>
-      </section>
+
+          </div>
+          <TextField
+            {...field("street")}
+            label={labels.address}
+            autoComplete="address-line1"
+            aria-required
+            reg={register("street")}
+          />
+
+          <TextField
+            {...field("addressDetails")}
+            label={labels.addressDetails}
+            autoComplete="address-line2"
+            reg={register("addressDetails")}
+          />
+        </section>
+      </div>
 
       <div className="space-y-3 rounded-lg border border-line p-4 text-sm">
         <div className="flex items-center justify-between gap-3">
@@ -223,12 +413,12 @@ function TextField({
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "className" | "name" | "onChange" | "onBlur">) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <label htmlFor={id} className="label">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium leading-snug text-foreground">
         {label}
       </label>
       <input
         id={id}
-        className="input"
+        className="input h-12 xl:h-10 text-base border-line focus:border-meta aria-[invalid=true]:border-accent"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         {...props}
@@ -242,7 +432,7 @@ function TextField({
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="field-error">
+    <p id={id} className="field-error" aria-live="polite">
       {message}
     </p>
   );

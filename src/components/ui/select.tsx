@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { usePressToggle } from "./use-press-toggle";
 
@@ -28,6 +28,10 @@ export function Select({
   invalid,
   describedBy,
   className = "",
+  renderOptionIcon,
+  optionClassName = "",
+  checkClassName = "",
+  adaptivePosition = false,
   "aria-label": ariaLabel,
 }: {
   options: SelectOption[];
@@ -42,6 +46,10 @@ export function Select({
   invalid?: boolean;
   describedBy?: string;
   className?: string;
+  renderOptionIcon?: (option: SelectOption) => ReactNode;
+  optionClassName?: string;
+  checkClassName?: string;
+  adaptivePosition?: boolean;
   "aria-label"?: string;
 }) {
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
@@ -146,7 +154,15 @@ export function Select({
           onBlur={onBlur}
           className={`input flex items-center justify-between gap-2 text-left disabled:opacity-50 ${className}`}
         >
-          <span className={`min-w-0 truncate ${label ? "" : "text-muted"}`}>{label ?? placeholder ?? " "}</span>
+          {renderOptionIcon ? (
+            <span className="flex min-w-0 flex-1 items-center gap-2.5">
+              {selectedIndex >= 0 &&
+                renderOptionIcon(options[selectedIndex])}
+              <span className={`min-w-0 truncate ${label ? "" : "text-muted"}`}>{label ?? placeholder ?? " "}</span>
+            </span>
+          ) : (
+            <span className={`min-w-0 truncate ${label ? "" : "text-muted"}`}>{label ?? placeholder ?? " "}</span>
+          )}
           <svg
             aria-hidden
             viewBox="0 0 16 16"
@@ -163,7 +179,8 @@ export function Select({
           side="bottom"
           align="start"
           sideOffset={4}
-          avoidCollisions={false}
+          avoidCollisions={adaptivePosition}
+          collisionPadding={adaptivePosition ? 12 : undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             listRef.current?.focus({ preventScroll: true });
@@ -185,7 +202,11 @@ export function Select({
             aria-label={id ? undefined : ariaLabel}
             aria-activedescendant={optionId(active)}
             onKeyDown={onListKeyDown}
-            className="max-h-72 overflow-y-auto overscroll-contain p-1 outline-none"
+            className={`overflow-y-auto overscroll-contain p-1 outline-none ${
+              adaptivePosition
+                ? "max-h-[min(18rem,var(--radix-popover-content-available-height))]"
+                : "max-h-72"
+            }`}
           >
             {options.map((o, i) => (
               <li
@@ -198,11 +219,14 @@ export function Select({
                 onPointerMove={(e) => e.pointerType === "mouse" && setActive(i)}
                 // click, not pointerdown/up: a finger that scrolled the list never produces a click
                 onClick={() => choose(i)}
-                className="relative flex h-9 cursor-default select-none items-center rounded pl-3 pr-8 data-[highlighted]:bg-surface aria-selected:font-semibold"
+                className={`relative flex cursor-default select-none items-center rounded pl-3 pr-8 data-[highlighted]:bg-surface aria-selected:font-semibold ${
+                  optionClassName || "h-9"
+                }`}
               >
+                {renderOptionIcon?.(o)}
                 <span className="truncate">{o.label}</span>
                 {i === selectedIndex && (
-                  <svg aria-hidden viewBox="0 0 16 16" className="absolute right-2 size-4">
+                  <svg aria-hidden viewBox="0 0 16 16" className={`absolute right-2 size-4 ${checkClassName}`}>
                     <path
                       d="M3.5 8.5l3 3 6-7"
                       fill="none"

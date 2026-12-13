@@ -1,4 +1,10 @@
 import { cookies } from "next/headers";
+import {
+  checkoutCartCookieName,
+  checkoutCartCookieOptions,
+  createCartIdentity,
+  verifyCartIdentity,
+} from "./checkout-cart-identity";
 import { z } from "zod";
 import { MAX_CART_LINES, fitsCartCookie } from "./cart-capacity";
 import { db } from "./db";
@@ -23,14 +29,43 @@ export async function readCart(storeId: string): Promise<CartEntry[]> {
 }
 
 /** Only callable from Server Actions / Route Handlers (cookies are read-only in pages). */
-export async function writeCart(storeId: string, entries: CartEntry[]) {
+export async function writeCart(
+  storeId: string,
+  entries: CartEntry[],
+  options: { renewCheckoutIdentity?: boolean } = {},
+) {
   const validated = CartSchema.parse(entries.filter((e) => e.q > 0));
 
   if (!fitsCartCookie(storeId, validated)) {
     throw new Error("Cart cookie capacity exceeded");
   }
 
-  (await cookies()).set(cookieName(storeId), JSON.stringify(validated), {
+  const cookieStore = await cookies();
+  const previous = await readCart(storeId);
+  const identityName = checkoutCartCookieName(storeId);
+  const currentIdentity = cookieStore.get(identityName)?.value;
+
+  const changed =
+    JSON.stringify(previous) !== JSON.stringify(validated);
+
+  if (
+    validated.length > 0 &&
+    (
+      changed ||
+      options.renewCheckoutIdentity === true ||
+      !verifyCartIdentity(currentIdentity, storeId)
+    )
+  ) {
+    cookieStore.set(
+      identityName,
+      createCartIdentity(storeId),
+      checkoutCartCookieOptions(
+        process.env.NODE_ENV === "production",
+      ),
+    );
+  }
+
+  cookieStore.set(cookieName(storeId), JSON.stringify(validated), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

@@ -1,29 +1,82 @@
+import { CHECKOUT_FIELD_LIMITS } from "./checkout-limits";
 import { z } from "zod";
 import type { Locale } from "./i18n";
+import { DEFAULT_DELIVERY_COUNTRIES } from "./delivery-market";
+import { normalizeCheckoutPhone } from "./phone-market";
 
 /**
  * One zod schema per form, shared by the browser (react-hook-form) and the Server Action.
  * Error messages are codes; errorText() turns them into text in the page language.
  */
 
-export const COUNTRIES = ["CH", "LI"] as const;
+export const COUNTRIES = DEFAULT_DELIVERY_COUNTRIES;
+
+export const SALUTATIONS = ["", "mr", "ms"] as const;
 
 const requiredText = () => z.string({ error: "required" }).trim().min(1, "required");
 
+/**
+ * Checkout text must remain compatible with international
+ * names and addresses without accepting control characters.
+ */
+function isCheckoutSingleLine(value: string): boolean {
+  return !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value);
+}
+
+function hasCheckoutLetter(value: string): boolean {
+  return /\p{L}/u.test(value);
+}
+
+function hasCheckoutAddressContent(value: string): boolean {
+  return /[\p{L}\p{N}]/u.test(value);
+}
+
 export const checkoutSchema = z.object({
+  salutation: z.enum(SALUTATIONS, { error: "invalid" }).optional(),
+  addressDetails: z
+    .string()
+    .trim()
+    .max(CHECKOUT_FIELD_LIMITS.addressDetails, "tooLong")
+    .refine(isCheckoutSingleLine, "invalid")
+    .optional(),
   email: requiredText()
-    .max(200, "tooLong")
+    .max(CHECKOUT_FIELD_LIMITS.email, "tooLong")
     .pipe(z.email({ error: "email" })),
   phone: z
     .string()
     .trim()
-    .max(40, "tooLong")
-    .regex(/^[\d\s+()\-/]*$/, "phone")
+    .max(CHECKOUT_FIELD_LIMITS.phone, "tooLong")
+    .transform((value, ctx) => {
+      const normalized = normalizeCheckoutPhone(value);
+
+      if (normalized === null) {
+        ctx.addIssue({
+          code: "custom",
+          message: "phone",
+        });
+
+        return z.NEVER;
+      }
+
+      return normalized;
+    })
     .optional(),
-  name: requiredText().min(2, "tooShort").max(120, "tooLong"),
-  street: requiredText().min(3, "tooShort").max(200, "tooLong"),
+  name: requiredText()
+    .min(2, "tooShort")
+    .max(CHECKOUT_FIELD_LIMITS.name, "tooLong")
+    .refine(isCheckoutSingleLine, "invalid")
+    .refine(hasCheckoutLetter, "invalid"),
+  street: requiredText()
+    .min(3, "tooShort")
+    .max(CHECKOUT_FIELD_LIMITS.street, "tooLong")
+    .refine(isCheckoutSingleLine, "invalid")
+    .refine(hasCheckoutAddressContent, "invalid"),
   zip: requiredText().regex(/^\d{4}$/, "zip"), // Swiss / Liechtenstein postcodes
-  city: requiredText().min(2, "tooShort").max(100, "tooLong"),
+  city: requiredText()
+    .min(2, "tooShort")
+    .max(CHECKOUT_FIELD_LIMITS.city, "tooLong")
+    .refine(isCheckoutSingleLine, "invalid")
+    .refine(hasCheckoutLetter, "invalid"),
   country: z.enum(COUNTRIES, { error: "country" }),
 });
 
@@ -103,7 +156,7 @@ export function toFieldErrors(error: z.ZodError): FieldErrors {
 const deErrors = {
   required: "Pflichtfeld.",
   email: "Bitte gib eine gültige E-Mail-Adresse ein.",
-  phone: "Nur Ziffern, Leerzeichen und + ( ) - / erlaubt.",
+  phone: "Bitte gib eine gültige Telefonnummer aus einer unterstützten Region ein.",
   tooShort: "Zu kurz.",
   tooLong: "Zu lang.",
   zip: "Die PLZ hat genau 4 Ziffern.",
@@ -124,7 +177,7 @@ const messages: Record<Locale, Record<ErrorCode, string>> = {
   fr: {
     required: "Champ obligatoire.",
     email: "Veuillez saisir une adresse e-mail valide.",
-    phone: "Seuls les chiffres, espaces et + ( ) - / sont autorisés.",
+    phone: "Veuillez saisir un numéro de téléphone valide d’une région prise en charge.",
     tooShort: "Trop court.",
     tooLong: "Trop long.",
     zip: "Le NPA comporte exactement 4 chiffres.",
@@ -139,7 +192,7 @@ const messages: Record<Locale, Record<ErrorCode, string>> = {
   it: {
     required: "Campo obbligatorio.",
     email: "Inserisci un indirizzo e-mail valido.",
-    phone: "Sono ammessi solo cifre, spazi e + ( ) - /.",
+    phone: "Inserisci un numero di telefono valido di una regione supportata.",
     tooShort: "Troppo corto.",
     tooLong: "Troppo lungo.",
     zip: "Il NPA ha esattamente 4 cifre.",
@@ -154,7 +207,7 @@ const messages: Record<Locale, Record<ErrorCode, string>> = {
   en: {
     required: "Required.",
     email: "Please enter a valid email address.",
-    phone: "Only digits, spaces and + ( ) - / are allowed.",
+    phone: "Please enter a valid phone number from a supported region.",
     tooShort: "Too short.",
     tooLong: "Too long.",
     zip: "The postcode has exactly 4 digits.",

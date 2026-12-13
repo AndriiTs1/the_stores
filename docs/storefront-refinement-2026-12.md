@@ -158,3 +158,258 @@ No authorized Production data changes.
 No deployment or push authorized by this report.
 
 Final local commit requires explicit user approval.
+
+## 11. Checkout refinement
+
+Date: 2026-12-13.
+Branch: refinement/checkout-experience.
+Base commit: 3b53586.
+Environment: Local DEV and isolated PostgreSQL integration.
+
+This section supplements the historical report above.
+Earlier results and release boundaries remain historical
+records and must not be interpreted as current status.
+
+### 11.1. Checkout interface
+
+- Responsive checkout layout from 320 CSS pixels.
+- Desktop form and order summary side by side.
+- Collapsible order summary below desktop breakpoint.
+- Consistent field sizing and responsive spacing.
+- German, French, Italian and English.
+- Optional international telephone number.
+- Country-aware telephone formatting and validation.
+- Swiss and Liechtenstein delivery configuration.
+- Independent telephone and delivery country selection.
+- Client-side and server-side field validation.
+- Accessible validation feedback and error focus.
+- Cart and checkout monetary summary consistency.
+- Responsive Header correction.
+
+### 11.2. Checkout draft and navigation
+
+- Store-scoped sessionStorage checkout draft.
+- Explicit field whitelist and storage size limits.
+- Preservation during supported cart and locale navigation.
+- Explicit checkout reload resets the draft.
+- Early input and hydration race protection.
+- Checkout-attempt-bound draft cleanup.
+- Independent browser-tab draft coverage.
+- No payment card information stored in the draft.
+
+### 11.3. Order security and idempotency
+
+- Signed Store-scoped order access credentials.
+- HTTP-only order access cookies.
+- Signed checkout identity with expiration.
+- Checkout identity bound to the cart attempt.
+- Canonical checkout fingerprint.
+- Transaction-level PostgreSQL advisory lock.
+- Unique Store and checkout key constraint.
+- Duplicate checkout detection and conflict handling.
+- Server-side validation of order creation inputs.
+- Store-scoped order and cancellation access.
+- Read-only order confirmation rendering.
+
+### 11.4. Payment lifecycle
+
+- Stable Stripe session idempotency key.
+- Shared payment request construction.
+- Validated payment return origin.
+- Interrupted payment session recovery.
+- Payment session identity and amount validation.
+- Stripe webhook signature verification.
+- Payment provider and reference validation.
+- Conditional and atomic payment state transition.
+- Protection against test payment overwriting Stripe binding.
+- Payment-aware cancellation and stock restoration.
+- Separate pending, paid, fulfilled, cancelled and
+  refunded order presentation.
+- Cart cleanup only after confirmed eligible order status
+  and matching checkout attempt.
+
+Stripe behavior has been tested through local automated
+tests and mocked provider responses.
+
+Actual Stripe Test and Live provider acceptance has not
+been performed. Commercial payment activation is blocked.
+
+### 11.5. Inventory consistency
+
+- Transactional stock reservation.
+- Conditional inventory quantity updates.
+- Exact stock allocation recorded on OrderItem.
+- Restoration to original inventory locations.
+- Stable inventory update ordering within checkout.
+- Concurrent checkout and cancellation tests.
+- Rollback when an order cannot reserve required stock.
+- Protection against repeated stock restoration.
+
+This implementation is not the complete future
+Inventory Engine, inventory ledger or Native POS.
+
+### 11.6. Data model and migrations
+
+Order additions:
+
+- checkoutKey: nullable String.
+- checkoutFingerprint: nullable String.
+- paymentExpiresAt: nullable DateTime.
+- paymentOrigin: nullable String.
+- Unique constraint on storeId and checkoutKey.
+
+OrderItem addition:
+
+- stockAllocation: nullable Json.
+
+New migrations:
+
+- 20261212222500_order_checkout_idempotency.
+- 20261212233000_order_item_stock_allocation.
+
+Official Neon DEV schema was migrated with authorization.
+All eleven repository migrations were confirmed applied
+in DEV during the recorded environment verification.
+
+Production and Preview migration compatibility must
+be checked independently before deployment.
+
+### 11.7. Environment and infrastructure
+
+- Next.js 16.4.6.
+- React 19.3.0.
+- Prisma 7.10.1.
+- PostgreSQL on Neon.
+- Better Auth.
+- Stripe integration.
+- Vitest and Playwright.
+
+Official DEV database configuration restored.
+PostgreSQL SSL mode: verify-full.
+Previous local environment configuration backed up.
+Credentials are excluded from documentation.
+
+Integration tests executed in a separate temporary
+schema-only Neon branch with synthetic records.
+
+The integration fixture cleanup was verified against
+nine application tables.
+
+The temporary integration branch is scheduled to expire
+on 2026-12-15 at 18:29:47 UTC.
+
+The current integration test environment guard is
+branch-specific and requires a reusable configuration
+before routine future integration testing.
+
+### 11.8. Recorded technical acceptance
+
+| Check | Result |
+|---|---|
+| Prisma Validate | PASS |
+| Prisma Generate | PASS during DEV preparation |
+| TypeScript | PASS |
+| Full ESLint | PASS |
+| Vitest unit regression | 1232/1232 PASS, 53 files |
+| Isolated PostgreSQL integration | 16/16 PASS |
+| Checkout Chromium and WebKit regression | 102/102 PASS |
+| Local next build | PASS |
+| Static page generation | 14/14 PASS |
+| Git diff check | PASS |
+
+Total successful executions across the final recorded
+unit, integration and Checkout browser suites: 1350.
+
+The default unit run intentionally skipped the sixteen
+database integration tests, which were executed separately.
+
+The Checkout browser suite is not a complete platform
+browser regression.
+
+An earlier responsive regression had one navigation
+timeout; targeted repetition passed. The exact cause
+was not established.
+
+Local next build passed. The official npm run build
+script was subsequently verified on 2026-12-13:
+Prisma Client generation and Next.js build both passed.
+
+No independent security audit, load acceptance,
+full accessibility certification or commercial payment
+acceptance is claimed.
+
+### 11.9. Previous payment blockers
+
+| ID | Current implementation status |
+|---|---|
+| SF-PAY-001 | Implemented; local security tests passed |
+| SF-PAY-002 | Implemented; local cancellation and concurrency tests passed |
+| SF-PAY-003 | Implemented; local webhook validation tests passed |
+
+Commercial acceptance remains pending.
+External payment integration must be verified before
+these risks can be considered fully accepted.
+
+### 11.10. Remaining risks and technical debt
+
+- Actual Stripe Test integration and webhook delivery.
+- Payment reconciliation and automatic recovery of
+  expired or interrupted payment attempts.
+- Legacy orders without exact stock allocation.
+- Administrative absolute stock updates can conflict
+  with concurrent checkout reservations.
+- Unified inventory operation service and ledger.
+- Inventory contention may cause conservative
+  out-of-stock rejection despite alternative stock.
+- Complete cross-operation lock and retry policy.
+- Checkout identity expiration and recovery edge cases.
+- Concurrent browser-tab cart restoration and cleanup.
+- Complete no-JavaScript checkout lifecycle acceptance.
+- Manual visual review of remaining locale combinations.
+- Production proxy and canonical origin verification.
+- Reusable isolated integration test provisioning.
+- Vite configuration compatibility warning.
+- Complete application regression and performance review.
+- Preview and Production environment verification.
+
+These items require explicit review and acceptance.
+No temporary financial or security bypass is authorized.
+
+### 11.11. Future product direction
+
+Preserve the approved shared platform architecture.
+
+Proposed additional product capability:
+
+- Independently deployable single-store solution.
+- Shared reusable commerce and inventory core.
+- Dedicated Store owner dashboard.
+- Configurable branding, domain and integrations.
+- Independent client infrastructure where required.
+- Product management, Digital Studio and stock control.
+- Unified online and offline inventory operations.
+- Orders, customers, employees and financial analytics.
+
+This is a proposed deployment model, not an approved
+replacement of existing Outlet architecture decisions.
+
+The independent deployment model requires a separate
+architecture decision and portability acceptance.
+
+Preserve all 219 Outlet roadmap tasks and priorities.
+Reuse existing implementation after requirement mapping.
+Do not duplicate completed development.
+
+### 11.12. Release status
+
+Local Checkout technical acceptance: recorded.
+Commercial readiness: NOT ACCEPTED.
+Stripe provider acceptance: DEFERRED.
+Vercel Preview acceptance: NOT RUN.
+Production deployment acceptance: NOT RUN.
+
+Final Git audit, explicit commit authorization and
+environment-specific deployment acceptance remain pending.
+
+No Production migration, push or deployment is
+authorized by this report.

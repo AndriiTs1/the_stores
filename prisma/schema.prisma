@@ -325,9 +325,17 @@ model Order {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
+  // Stable checkout identity and payment retry parameters.
+  // Nullable for compatibility with historical orders.
+  checkoutKey         String?
+  checkoutFingerprint String?
+  paymentExpiresAt    DateTime?
+  paymentOrigin       String?
+
   items OrderItem[]
 
   @@unique([storeId, number])
+  @@unique([storeId, checkoutKey])
   @@index([storeId, status])
 }
 
@@ -343,6 +351,7 @@ model OrderItem {
   unitPrice Int
   quantity  Int
   lineTotal Int
+  stockAllocation Json?
 }
 
 // Better Auth — identity and sessions

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/authorization";
-import { cancelPendingOrder } from "@/lib/orders";
+import { cancelOrderSafely } from "@/lib/orders";
 import { getStore } from "@/lib/tenant";
 import { orderStatusSchema, productUpdateSchema, toFieldErrors, type FieldErrors } from "@/lib/validation";
 
@@ -90,10 +90,26 @@ export async function setOrderStatus(site: string, orderId: string, formData: Fo
   const order = await db.order.findFirst({ where: { id: orderId, storeId: store.id } });
   if (!order) throw new Error("Order not found");
 
+  if (status === order.status) return;
+
   if (status === "CANCELLED" && order.status === "PENDING") {
-    await cancelPendingOrder(order.id); // also releases stock
+    const cancelled = await cancelOrderSafely(store.id, order.id);
+    if (!cancelled) throw new Error("ORDER_CANCELLATION_NOT_CONFIRMED");
+  } else if (status === "FULFILLED" && order.status === "PAID") {
+    const result = await db.order.updateMany({
+      where: {
+        id: order.id,
+        storeId: store.id,
+        status: "PAID",
+      },
+      data: { status: "FULFILLED" },
+    });
+
+    if (result.count !== 1) {
+      throw new Error("ORDER_STATUS_CHANGED");
+    }
   } else {
-    await db.order.update({ where: { id: order.id }, data: { status } });
+    throw new Error("INVALID_ORDER_STATUS_TRANSITION");
   }
   revalidatePath("/", "layout");
 }

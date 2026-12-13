@@ -11,6 +11,7 @@ export function OrderSummary({
   vatAmount,
   vatRateBp,
   variant = "default",
+  showHeading = true,
 }: {
   d: Dict;
   locale: string;
@@ -21,6 +22,7 @@ export function OrderSummary({
   vatAmount: number;
   vatRateBp: number;
   variant?: "default" | "fintech";
+  showHeading?: boolean;
 }) {
   const fmt = (n: number) => formatMoney(n, locale, currency);
 
@@ -37,11 +39,13 @@ export function OrderSummary({
 
     return (
       <section className="min-w-0">
-        <h2 className="border-b border-line pb-4 font-sans text-lg font-semibold tracking-tight sm:text-xl">
-          {heading[locale] ?? heading.en}
-        </h2>
+        {showHeading && (
+          <h2 className="border-b border-line pb-4 font-sans text-lg font-semibold tracking-tight sm:text-xl">
+            {heading[locale] ?? heading.en}
+          </h2>
+        )}
 
-        <dl className="space-y-4 pt-6 text-sm sm:text-base">
+        <dl className={`space-y-4 text-sm sm:text-base ${showHeading ? "pt-6" : ""}`}>
           <div className={itemRow}>
             <dt className="text-muted">{d.subtotal}</dt>
             <dd className="font-medium tabular-nums">

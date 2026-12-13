@@ -1,5 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 
+export type StockAllocation = {
+  levelId: string;
+  quantity: number;
+};
+
 type InventoryWithLocation = { quantity: number; location: { sellsOnline: boolean } };
 
 /** Stock that can be sold online = sum over locations flagged sellsOnline. */
@@ -17,42 +22,145 @@ export const inventoryInclude = {
  */
 export async function reserveStock(
   tx: Prisma.TransactionClient,
+  storeId: string,
   variantId: string,
   quantity: number,
+  allocation?: StockAllocation[],
 ): Promise<boolean> {
+  if (
+    !storeId ||
+    !variantId ||
+    !Number.isSafeInteger(quantity) ||
+    quantity <= 0
+  ) return false;
+
   const levels = await tx.inventoryLevel.findMany({
-    where: { variantId, location: { sellsOnline: true }, quantity: { gt: 0 } },
+    where: {
+      variantId,
+      variant: {
+        product: { storeId, status: "ACTIVE" },
+      },
+      location: { storeId, sellsOnline: true },
+      quantity: { gt: 0 },
+    },
     orderBy: { quantity: "desc" },
   });
+  if (
+    levels.reduce((sum, level) => sum + level.quantity, 0) <
+    quantity
+  ) return false;
+
+  // Calculate the distribution before acquiring inventory write locks.
+  const planned: StockAllocation[] = [];
   let left = quantity;
-  for (const level of levels) {
+
+  for (const level of [...levels].sort((a, b) =>
+    b.quantity - a.quantity || a.id.localeCompare(b.id)
+  )) {
     if (left === 0) break;
+
     const take = Math.min(level.quantity, left);
+    planned.push({ levelId: level.id, quantity: take });
+    left -= take;
+  }
+
+  if (left !== 0) return false;
+
+  // Reservation and restoration acquire inventory locks in the same order.
+  for (const entry of [...planned].sort((a, b) =>
+    a.levelId.localeCompare(b.levelId)
+  )) {
+    const take = entry.quantity;
     // Conditional update guards against two checkouts racing for the last item.
     const res = await tx.inventoryLevel.updateMany({
-      where: { id: level.id, quantity: { gte: take } },
+      where: {
+        id: entry.levelId,
+        variantId,
+        variant: {
+          product: { storeId, status: "ACTIVE" },
+        },
+        location: { storeId, sellsOnline: true },
+        quantity: { gte: take },
+      },
       data: { quantity: { decrement: take } },
     });
-    if (res.count === 1) left -= take;
+    // The caller must roll back the transaction on failure.
+    if (res.count !== 1) return false;
   }
-  return left === 0;
+
+  allocation?.push(...planned);
+  return true;
 }
 
-/** Put stock back (cancelled or expired order) into the first online location. */
+/**
+ * Restore only the original reserved inventory records.
+ * Must run inside the order cancellation transaction.
+ */
 export async function releaseStock(
   tx: Prisma.TransactionClient,
   storeId: string,
   variantId: string,
   quantity: number,
+  allocation: unknown,
 ) {
-  const level = await tx.inventoryLevel.findFirst({
-    where: { variantId, location: { storeId, sellsOnline: true } },
-    orderBy: { quantity: "desc" },
-  });
-  if (level) {
-    await tx.inventoryLevel.update({
-      where: { id: level.id },
-      data: { quantity: { increment: quantity } },
+  if (
+    !storeId ||
+    !variantId ||
+    !Number.isSafeInteger(quantity) ||
+    quantity <= 0 ||
+    !Array.isArray(allocation) ||
+    allocation.length === 0
+  ) {
+    throw new Error("INVALID_STOCK_ALLOCATION");
+  }
+
+  const entries: StockAllocation[] = [];
+  const seen = new Set<string>();
+  let total = 0;
+
+  for (const entry of allocation) {
+    if (
+      !entry ||
+      typeof entry !== "object" ||
+      typeof entry.levelId !== "string" ||
+      !entry.levelId ||
+      seen.has(entry.levelId) ||
+      !Number.isSafeInteger(entry.quantity) ||
+      entry.quantity <= 0
+    ) {
+      throw new Error("INVALID_STOCK_ALLOCATION");
+    }
+
+    seen.add(entry.levelId);
+    total += entry.quantity;
+
+    entries.push({
+      levelId: entry.levelId,
+      quantity: entry.quantity,
     });
+  }
+
+  if (total !== quantity) {
+    throw new Error("INVALID_STOCK_ALLOCATION");
+  }
+
+  for (const entry of entries.sort((a, b) =>
+    a.levelId.localeCompare(b.levelId)
+  )) {
+    const restored = await tx.inventoryLevel.updateMany({
+      where: {
+        id: entry.levelId,
+        variantId,
+        variant: { product: { storeId } },
+        location: { storeId },
+      },
+      data: {
+        quantity: { increment: entry.quantity },
+      },
+    });
+
+    if (restored.count !== 1) {
+      throw new Error("STOCK_RESTORE_FAILED");
+    }
   }
 }
