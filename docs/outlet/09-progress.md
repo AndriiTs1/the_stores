@@ -552,4 +552,40 @@ after completion of the current storefront refinement.
 
 No Production changes are authorized.
 
+## 18. Responsive storefront experience refinement
+
+Date: 2026-12-13.
+
+Branch: refinement/storefront-experience-v2.
+Base commit: 6e7edb4.
+
+Detailed implementation and acceptance evidence:
+
+`../storefront-refinement-2026-12.md` section 12.
+
+Recorded results:
+
+- Mobile hero and responsive spacing refined.
+- New optimized mobile WebP banner added.
+- Tablet and desktop composition refined.
+- TypeScript: PASS.
+- Full ESLint: PASS.
+- Unit tests: 1232 PASS, 16 integration tests skipped.
+- Production build: PASS.
+- Git diff check: PASS.
+
+Visual limitations and remaining verification
+requirements are recorded in section 12.
+
+Git and Vercel publication remain pending.
+
+No Outlet roadmap task status is changed.
+All 219 task identifiers remain unchanged.
+Verified roadmap completion remains 0 of 219 tasks.
+
+Digital Studio remains PLANNED.
+
+Next Outlet implementation task: ROAD-FOUND-01,
+after storefront refinement acceptance.
+
 End of implementation progress register.

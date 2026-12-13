@@ -413,3 +413,86 @@ environment-specific deployment acceptance remain pending.
 
 No Production migration, push or deployment is
 authorized by this report.
+
+## 12. Responsive storefront experience refinement
+
+Date: 2026-12-13.
+Branch: refinement/storefront-experience-v2.
+Base commit: 6e7edb4.
+
+### 12.1. Implementation
+
+- Responsive mobile hero typography and spacing.
+- Viewport-height-specific mobile layout rules.
+- New mobile WebP banner with 12:7 aspect ratio.
+- Image dimensions: 1440 x 840 pixels.
+- Approximate image size: 71 KB.
+- Full image preserved using object-contain.
+- Original banner assets retained.
+- Tablet banner and line switcher spacing refined.
+- Desktop first-screen composition refined.
+- Existing New, Outlet and Second Story logic retained.
+- Existing translation bindings retained.
+- Product catalog and commerce logic unchanged.
+- No database schema or migration changes.
+
+### 12.2. Visual acceptance
+
+Mobile viewport review:
+
+- 320 x 568.
+- 375 x 667.
+- 390 x 652.
+- 390 x 776.
+- 390 x 844.
+- 430 x 932.
+
+Tablet and desktop viewport review:
+
+- 768 x 1024.
+- 820 x 1180.
+- 1024 x 768.
+- 1280 x 800.
+- 1440 x 900.
+
+Acceptance is based on available screenshots and
+operator confirmations, not automated visual tests.
+
+### 12.3. Technical acceptance
+
+| Check | Result |
+|---|---|
+| TypeScript | PASS |
+| Full ESLint | PASS |
+| Unit test files | 53 PASS |
+| Unit tests | 1232 PASS |
+| Failed tests | 0 |
+| Database integration tests | 16 skipped |
+| Production build | PASS |
+| Static page generation | 14/14 PASS |
+| Git diff check | PASS |
+
+### 12.4. Remaining limitations
+
+- Final 1920 x 1080 visual review not recorded.
+- Partial catalog heading visible at 1024 x 768.
+- Catalog visibility varies across tablet viewports.
+- Full first-screen isolation is not universally accepted.
+- Remaining locale-specific visual review pending.
+- Fresh browser regression not executed in this run.
+- Real-device verification pending.
+- Vite configuration compatibility warning remains.
+- Commercial payment acceptance remains pending.
+
+### 12.5. Release status
+
+Local technical checks: PASS.
+Operator visual review: recorded with limitations.
+Git publication: PENDING.
+Vercel Production acceptance: PENDING.
+
+This refinement does not authorize database migrations,
+environment changes or payment activation.
+
+All previous architecture decisions and outstanding
+commercial acceptance requirements remain binding.
