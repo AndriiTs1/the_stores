@@ -536,3 +536,115 @@ Limitations:
 GitHub and Vercel publication remain pending.
 No Outlet roadmap task status is changed.
 Commercial payment readiness remains unaccepted.
+
+## 14. Production release and mobile acceptance
+
+Date: 2026-12-14.
+Release commit: dff402c.
+Branch: main.
+
+Production deployment:
+- Provider: Vercel.
+- Deployment ID: dpl_BeNbabG9JaM4KhFajvRWTKXN6fS8.
+- Status: Ready.
+- Published: 2026-12-14 10:23:49 CET.
+- Build duration: 29 seconds.
+- Public domain: https://thestores.vercel.app.
+- Public storefront: HTTP 200.
+
+Real-device visual acceptance:
+- Device: iPhone.
+- Browser: Safari.
+- Locale: Italian.
+- Storefront line: Outlet.
+- Hero image fully visible.
+- Bottom spacing reduced.
+- Bottom navigation visible.
+- No visible element overlap.
+- Catalog remains outside the inspected first screen.
+- Current mobile layout accepted by project owner.
+- Further refinement explicitly requested.
+
+Technical verification:
+- TypeScript: PASS.
+- Full ESLint: PASS.
+- Unit tests: 1232 passed.
+- Integration tests: 16 skipped in this run.
+- Production build: PASS.
+- Static page generation: 14/14 PASS.
+- Git diff check: PASS.
+- GitHub main synchronized.
+
+Limitations:
+- Acceptance applies to the inspected device and state.
+- Full cross-browser regression was not rerun.
+- All-device and all-locale acceptance remains pending.
+- One public request measured 6.923124 seconds.
+- This single measurement is not a performance benchmark.
+- No database or payment configuration changes.
+- Commercial payment readiness remains unaccepted.
+
+Status: ACCEPTED FOR CURRENT SCOPE.
+
+
+## 15. Mobile Experience 3.0
+
+Status: PLANNED.
+Implementation: NOT STARTED.
+Approved direction: further mobile experience refinement.
+
+Strategic objective:
+Deliver a premium, responsive, accessible and reliable
+shopping experience with measurable competitive advantages.
+
+### Planned improvements
+
+| ID | Improvement | Priority | Status |
+|---|---|---|---|
+| MOB-301 | Refine vertical spacing and visual balance | HIGH | PLANNED |
+| MOB-302 | Improve responsive layout across screen sizes | HIGH | PLANNED |
+| MOB-303 | Verify real iOS and Android devices | HIGH | PLANNED |
+| MOB-304 | Improve first-screen loading performance | HIGH | PLANNED |
+| MOB-305 | Optimize image delivery and visual quality | HIGH | PLANNED |
+| MOB-306 | Refine responsive typography | MEDIUM | PLANNED |
+| MOB-307 | Verify DE, FR, IT and EN layouts | HIGH | PLANNED |
+| MOB-308 | Conduct competitor experience benchmarking | HIGH | PLANNED |
+| MOB-309 | Audit WCAG 2.2 AA accessibility | HIGH | PLANNED |
+| MOB-310 | Establish automated browser regression coverage | HIGH | PLANNED |
+
+### Proposed acceptance targets
+
+- Responsive coverage: 320px to 1920px.
+- No unintended horizontal overflow.
+- No overlapping or clipped essential controls.
+- Correct safe-area and dynamic viewport handling.
+- Full hero visibility on supported mobile layouts.
+- Consistent navigation across supported devices.
+- LCP: <= 2.5 seconds.
+- INP: <= 200 milliseconds.
+- CLS: <= 0.1.
+- Lighthouse mobile performance: >= 90.
+- Accessibility target: WCAG 2.2 AA.
+- No regression in catalog, wishlist, cart or checkout.
+- No regression in security or store isolation.
+
+Targets are proposed acceptance criteria, not measured results.
+Final criteria require baseline measurements and approval.
+
+### Implementation rules
+
+- Establish a measurable baseline before modifications.
+- Research and compare leading competitors.
+- Preserve existing working functionality.
+- Work incrementally with verification after each step.
+- Avoid temporary workarounds and unnecessary dependencies.
+- Use DEV before Production.
+- Require explicit release approval.
+- Record evidence and limitations after every stage.
+
+### Roadmap governance
+
+- This is a supplementary improvement backlog.
+- Existing Outlet roadmap remains unchanged.
+- No existing roadmap task is marked VERIFIED.
+- No implementation is authorized by this document alone.
