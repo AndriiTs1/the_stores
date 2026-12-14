@@ -57,7 +57,7 @@ export default async function StoreHome({ params, searchParams }: PageProps<"/s/
         />
       )}
       {/* THE STORES experience — compact mobile layout. */}
-      <div className="-mt-2 mb-6 flex flex-col justify-between gap-[clamp(8px,2dvh,18px)] [@media(min-height:801px)]:pt-6 [@media(min-width:400px)_and_(min-height:850px)]:pt-5 [@media(min-width:400px)_and_(min-height:850px)]:justify-evenly [@media(min-width:400px)_and_(min-height:850px)]:gap-4 [@media(min-height:801px)]:pb-8 [@media(min-height:801px)]:min-h-[calc(100dvh-var(--header-h,108px)-80px-env(safe-area-inset-bottom)-16px)] [@media(min-height:701px)_and_(max-height:800px)]:justify-center [@media(max-height:700px)]:justify-start [@media(max-height:700px)]:gap-1 min-h-[calc(100dvh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-16px)] sm:-mt-4 md:hidden">
+      <div className="-mt-2 mb-6 flex flex-col justify-between gap-[clamp(8px,2dvh,18px)] [@media(min-height:801px)]:pt-6 [@media(min-width:400px)_and_(min-height:850px)]:pt-5 [@media(min-width:400px)_and_(min-height:850px)]:justify-between [@media(min-width:400px)_and_(min-height:850px)]:gap-4 [@media(min-height:801px)]:pb-7 [@media(min-height:801px)]:min-h-[calc(100dvh-var(--header-h,108px)-80px-env(safe-area-inset-bottom)-16px)] [@media(min-height:701px)_and_(max-height:800px)]:justify-center [@media(max-height:700px)]:justify-start [@media(max-height:700px)]:gap-1 min-h-[calc(100dvh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-16px)] sm:-mt-4 md:hidden">
         <div className="mb-2 [@media(min-width:400px)_and_(min-height:850px)]:mb-0">
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-600">
             {d.heroEyebrow}
@@ -96,7 +96,7 @@ export default async function StoreHome({ params, searchParams }: PageProps<"/s/
           </Suspense>
         </div>
 
-        <div className="relative aspect-[12/7] w-full shrink-0 overflow-hidden rounded-lg bg-[#e8d5cb]">
+        <div className="relative aspect-[12/7] w-full shrink-0 [@media(min-height:680px)_and_(max-height:700px)]:mt-8 overflow-hidden rounded-lg bg-[#e8d5cb]">
           <Image
             src="/images/hero/virtual-styling-mobile-wide.webp"
             alt="Digital fashion mannequin wearing a black jacket, cream sweater, jeans and sneakers"

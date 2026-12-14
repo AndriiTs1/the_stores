@@ -496,3 +496,43 @@ environment changes or payment activation.
 
 All previous architecture decisions and outstanding
 commercial acceptance requirements remain binding.
+
+## 13. Mobile hero spacing refinement
+
+Date: 2026-12-14.
+Branch: refinement/mobile-hero-spacing.
+Base commit: 2dda0d7.
+
+Scope:
+- Refine mobile hero vertical spacing.
+- Reduce excessive space above bottom navigation.
+- Preserve existing hero image and typography.
+- Preserve tablet and desktop layouts.
+- No database, checkout or payment logic changes.
+
+Visual evidence (Italian Outlet, local browser):
+- 390x700: full banner, approximately 27px bottom gap.
+- 390x844: approximately 18px gap in prior iteration;
+  applicable layout rules preserved in final adjustment.
+- 430x932: full banner, approximately 19px bottom gap.
+- No catalog visible on the inspected first screens.
+
+Technical verification:
+- TypeScript: PASS.
+- Full ESLint: PASS.
+- Vitest: 1232 passed, 16 skipped.
+- Production build: PASS.
+- Static page generation: 14/14 PASS.
+- Git diff check: PASS.
+
+Limitations:
+- Visual distances are screenshot estimates.
+- Real iPhone Safari acceptance remains pending.
+- Full browser regression was not rerun.
+- Existing Vite compatibility warning remains.
+- Tall mobile screens retain internal whitespace.
+- Short-screen adjustment is height-specific.
+
+GitHub and Vercel publication remain pending.
+No Outlet roadmap task status is changed.
+Commercial payment readiness remains unaccepted.
