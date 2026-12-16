@@ -10,6 +10,7 @@ import { defineConfig, devices } from "@playwright/test";
 const MOBILE_LAYOUT = "**/mobile-layout.e2e.ts";
 const ACCOUNT_LAYOUT = "**/account-layout.e2e.ts";
 const ACCOUNT_ENTRY = "**/account-entry.e2e.ts";
+const ACCOUNT_CENTER = "**/account-center.e2e.ts";
 
 export default defineConfig({
   testDir: "e2e",
@@ -72,10 +73,23 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
       },
     },
+    // Signed-in customers against the DEV database: one project only, so the run stays within the sign-in throttle.
+    // No traces, screenshots or videos: they could hold session cookies or the synthetic password.
+    {
+      name: "account-center-chromium",
+      testMatch: ACCOUNT_CENTER,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        trace: "off",
+        screenshot: "off",
+        video: "off",
+      },
+    },
     // The Account entry runs in Chromium (project below) and, for geometry and keyboard, also in WebKit and Firefox.
     { name: "account-entry-webkit", testMatch: ACCOUNT_ENTRY, use: { ...devices["Desktop Safari"] } },
     { name: "account-entry-firefox", testMatch: ACCOUNT_ENTRY, use: { ...devices["Desktop Firefox"] } },
-    { name: "chromium", testIgnore: [MOBILE_LAYOUT, ACCOUNT_LAYOUT, "**/admin-staff.e2e.ts"], use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "chromium", testIgnore: [MOBILE_LAYOUT, ACCOUNT_LAYOUT, ACCOUNT_CENTER, "**/admin-staff.e2e.ts"], use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "iphone-webkit", testMatch: MOBILE_LAYOUT, use: { ...devices["iPhone 14"] } },
     {
       name: "chromium-360",
