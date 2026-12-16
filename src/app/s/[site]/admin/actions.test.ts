@@ -8,16 +8,30 @@ const mocks = vi.hoisted(() => ({
   productFindFirst: vi.fn(),
   orderFindFirst: vi.fn(),
   transaction: vi.fn(),
-  orderUpdate: vi.fn(),
+  orderUpdateMany: vi.fn(),
   revalidatePath: vi.fn(),
+  cancelOrderSafely: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
 }));
 
-vi.mock("@/lib/authorization", () => ({
-  getCurrentUser: mocks.getCurrentUser,
+vi.mock("server-only", () => ({}));
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers()),
+}));
+
+vi.mock("@/lib/auth", () => ({
+  auth: {
+    api: {
+      getSession: async () => {
+        const user = await mocks.getCurrentUser();
+        return user ? { user } : null;
+      },
+    },
+  },
 }));
 
 vi.mock("@/lib/tenant", () => ({
@@ -31,14 +45,14 @@ vi.mock("@/lib/db", () => ({
     product: { findFirst: mocks.productFindFirst },
     order: {
       findFirst: mocks.orderFindFirst,
-      update: mocks.orderUpdate,
+      updateMany: mocks.orderUpdateMany,
     },
     $transaction: mocks.transaction,
   },
 }));
 
 vi.mock("@/lib/orders", () => ({
-  cancelPendingOrder: vi.fn(),
+  cancelOrderSafely: mocks.cancelOrderSafely,
 }));
 
 import { setOrderStatus, updateProduct } from "./actions";
@@ -58,7 +72,7 @@ describe("admin mutation roles", () => {
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
   });
 
-  it.each(["STAFF", null])("rejects store role %s", async (role) => {
+  it.each(["STAFF", "MANAGER", null])("rejects store role %s", async (role) => {
     mocks.storeFindUnique.mockResolvedValue(role ? { role } : null);
 
     await expect(
@@ -69,7 +83,7 @@ describe("admin mutation roles", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it.each(["OWNER", "MANAGER"])("allows store role %s", async (role) => {
+  it.each(["OWNER"])("allows store role %s", async (role) => {
     mocks.storeFindUnique.mockResolvedValue({ role });
 
     await expect(
@@ -102,7 +116,7 @@ describe("admin mutation roles", () => {
     ).rejects.toThrow("FORBIDDEN");
 
     expect(mocks.orderFindFirst).not.toHaveBeenCalled();
-    expect(mocks.orderUpdate).not.toHaveBeenCalled();
+    expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -128,7 +142,190 @@ describe("admin mutation authorization", () => {
     ).rejects.toThrow("UNAUTHORIZED");
 
     expect(mocks.orderFindFirst).not.toHaveBeenCalled();
-    expect(mocks.orderUpdate).not.toHaveBeenCalled();
+    expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
+});
+
+
+describe("Administrative order transition security", () => {
+  beforeEach(() => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+    mocks.orderUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.cancelOrderSafely.mockResolvedValue(true);
+  });
+
+  function statusForm(status: string) {
+    const data = new FormData();
+    data.set("status", status);
+    return data;
+  }
+
+  function expectNoMutation() {
+    expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
+    expect(mocks.cancelOrderSafely).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  }
+
+  it("rejects MANAGER cancellation before order lookup", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ role: "MANAGER" });
+
+    await expect(
+      setOrderStatus("demo", "order-1", statusForm("CANCELLED")),
+    ).rejects.toThrow("FORBIDDEN");
+
+    expect(mocks.orderFindFirst).not.toHaveBeenCalled();
+    expectNoMutation();
+  });
+
+  it.each(["PAID", "REFUNDED", "PENDING"])(
+    "rejects unsupported manual transition to %s",
+    async (status) => {
+      mocks.storeFindUnique.mockResolvedValue({ role: "OWNER" });
+      mocks.orderFindFirst.mockResolvedValue({
+        id: "order-1",
+        status: "FULFILLED",
+      });
+
+      await expect(
+        setOrderStatus("demo", "order-1", statusForm(status)),
+      ).rejects.toThrow("INVALID_ORDER_STATUS_TRANSITION");
+
+      expectNoMutation();
+    },
+  );
+
+  it.each(["OWNER", "MANAGER"])(
+    "allows %s to fulfill a paid order",
+    async (role) => {
+      mocks.storeFindUnique.mockResolvedValue({ role });
+      mocks.orderFindFirst.mockResolvedValue({
+        id: "order-1",
+        status: "PAID",
+      });
+
+      await setOrderStatus(
+        "demo",
+        "order-1",
+        statusForm("FULFILLED"),
+      );
+
+      expect(mocks.orderUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: "order-1",
+          storeId: "store-1",
+          status: "PAID",
+        },
+        data: { status: "FULFILLED" },
+      });
+
+      expect(mocks.cancelOrderSafely).not.toHaveBeenCalled();
+      expect(mocks.revalidatePath).toHaveBeenCalled();
+    },
+  );
+
+  it("allows OWNER to cancel a pending order safely", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ role: "OWNER" });
+    mocks.orderFindFirst.mockResolvedValue({
+      id: "order-1",
+      status: "PENDING",
+    });
+
+    await setOrderStatus(
+      "demo",
+      "order-1",
+      statusForm("CANCELLED"),
+    );
+
+    expect(mocks.cancelOrderSafely).toHaveBeenCalledWith(
+      "store-1",
+      "order-1",
+    );
+
+    expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects fulfillment of an unpaid order", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ role: "MANAGER" });
+    mocks.orderFindFirst.mockResolvedValue({
+      id: "order-1",
+      status: "PENDING",
+    });
+
+    await expect(
+      setOrderStatus("demo", "order-1", statusForm("FULFILLED")),
+    ).rejects.toThrow("INVALID_ORDER_STATUS_TRANSITION");
+
+    expectNoMutation();
+  });
+
+  it("rejects orders outside the authorized store", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ role: "MANAGER" });
+    mocks.orderFindFirst.mockResolvedValue(null);
+
+    await expect(
+      setOrderStatus("demo", "foreign-order", statusForm("FULFILLED")),
+    ).rejects.toThrow("Order not found");
+
+    expect(mocks.orderFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: "foreign-order",
+        storeId: "store-1",
+      },
+    });
+
+    expectNoMutation();
+  });
+
+  it("rejects concurrent order status changes", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ role: "MANAGER" });
+    mocks.orderFindFirst.mockResolvedValue({
+      id: "order-1",
+      status: "PAID",
+    });
+    mocks.orderUpdateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      setOrderStatus("demo", "order-1", statusForm("FULFILLED")),
+    ).rejects.toThrow("ORDER_STATUS_CHANGED");
+
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rejects unconfirmed cancellation", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ role: "OWNER" });
+    mocks.orderFindFirst.mockResolvedValue({
+      id: "order-1",
+      status: "PENDING",
+    });
+    mocks.cancelOrderSafely.mockResolvedValue(false);
+
+    await expect(
+      setOrderStatus("demo", "order-1", statusForm("CANCELLED")),
+    ).rejects.toThrow("ORDER_CANCELLATION_NOT_CONFIRMED");
+
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it.each(["OWNER", "ADMIN"])(
+    "preserves platform %s cancellation access",
+    async (role) => {
+      mocks.platformFindUnique.mockResolvedValue({ role });
+      mocks.orderFindFirst.mockResolvedValue({
+        id: "order-1",
+        status: "PENDING",
+      });
+
+      await setOrderStatus(
+        "demo",
+        "order-1",
+        statusForm("CANCELLED"),
+      );
+
+      expect(mocks.cancelOrderSafely).toHaveBeenCalledWith(
+        "store-1",
+        "order-1",
+      );
+    },
+  );
 });

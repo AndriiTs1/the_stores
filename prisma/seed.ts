@@ -4,10 +4,10 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { syncDemoCatalog } from "./demo-catalog";
 import { demoProductImages } from "./demo-photos";
 import { DEMO_SLUG, demoStoreTexts } from "./demo-store";
-import { seedRefusal } from "./seed-guard";
+import { databaseOperationRefusal } from "./database-environment-guard";
 
 // Before connecting: the seed wipes the demo store and must never touch the production database.
-const refusal = seedRefusal(process.env);
+const refusal = databaseOperationRefusal(process.env, "development");
 if (refusal) {
   console.error(`Seed refused: ${refusal}.`);
   process.exit(1);

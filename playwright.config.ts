@@ -8,6 +8,8 @@ import { defineConfig, devices } from "@playwright/test";
  * Phone layout (mobile-layout.e2e.ts) also runs in WebKit as an iPhone and in Chromium at 360px.
  */
 const MOBILE_LAYOUT = "**/mobile-layout.e2e.ts";
+const ACCOUNT_LAYOUT = "**/account-layout.e2e.ts";
+const ACCOUNT_ENTRY = "**/account-entry.e2e.ts";
 
 export default defineConfig({
   testDir: "e2e",
@@ -16,6 +18,45 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
   },
   projects: [
+    {
+      name: "admin-staff-chromium",
+      testMatch: "**/admin-staff.e2e.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "admin-staff-webkit",
+      testMatch: "**/admin-staff.e2e.ts",
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "admin-staff-firefox",
+      testMatch: "**/admin-staff.e2e.ts",
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "account-chromium",
+      testMatch: ACCOUNT_LAYOUT,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "account-webkit",
+      testMatch: ACCOUNT_LAYOUT,
+      use: {
+        ...devices["Desktop Safari"],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "account-firefox",
+      testMatch: ACCOUNT_LAYOUT,
+      use: {
+        ...devices["Desktop Firefox"],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
     {
       name: "checkout-webkit",
       testMatch: [
@@ -31,7 +72,10 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
       },
     },
-    { name: "chromium", testIgnore: MOBILE_LAYOUT, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    // The Account entry runs in Chromium (project below) and, for geometry and keyboard, also in WebKit and Firefox.
+    { name: "account-entry-webkit", testMatch: ACCOUNT_ENTRY, use: { ...devices["Desktop Safari"] } },
+    { name: "account-entry-firefox", testMatch: ACCOUNT_ENTRY, use: { ...devices["Desktop Firefox"] } },
+    { name: "chromium", testIgnore: [MOBILE_LAYOUT, ACCOUNT_LAYOUT, "**/admin-staff.e2e.ts"], use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "iphone-webkit", testMatch: MOBILE_LAYOUT, use: { ...devices["iPhone 14"] } },
     {
       name: "chromium-360",

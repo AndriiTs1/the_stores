@@ -1,11 +1,17 @@
-import { LoginForm } from "./login-form";
+import { LoginForm } from "@/components/auth/login-form";
+import { resolveLoginReturn } from "@/lib/login-return";
 
 export const metadata = {
   title: "Sign in | THE STORES",
   description: "Secure sign in to THE STORES.",
 };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: PageProps<"/login">) {
+  const query = await searchParams;
+  const returnTo = resolveLoginReturn(query.returnTo);
+  const customerEntry = returnTo !== "/platform";
   return (
     <main className="flex min-h-dvh flex-col bg-background px-6 sm:px-8">
       <header className="mx-auto flex w-full max-w-6xl items-center py-4 sm:py-8">
@@ -26,11 +32,13 @@ export default function LoginPage() {
             </h1>
 
             <p className="mt-3 text-sm leading-6 text-muted">
-              Sign in to manage your stores, products and operations.
+              {customerEntry
+                ? "Sign in to your THE STORES account."
+                : "Sign in to manage your stores, products and operations."}
             </p>
           </div>
 
-          <LoginForm />
+          <LoginForm returnTo={returnTo} />
         </div>
       </section>
 

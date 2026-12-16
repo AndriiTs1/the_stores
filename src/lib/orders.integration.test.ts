@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { assertDatabaseOperation } from "../../prisma/database-environment-guard";
 import {
   afterAll,
   beforeAll,
@@ -11,9 +12,6 @@ import type { CartLine } from "./cart";
 import type { Store } from "./tenant";
 
 const enabled = process.env.RUN_ORDER_INTEGRATION === "1";
-
-const integrationHost =
-  "ep-silent-salad-b928emc6-pooler.c-7.eu-central-1.aws.neon.tech";
 
 describe.skipIf(!enabled)("PostgreSQL order integration", () => {
   let db: typeof import("./db").db;
@@ -29,18 +27,12 @@ describe.skipIf(!enabled)("PostgreSQL order integration", () => {
       throw new Error("INTEGRATION_DATABASE_URL_REQUIRED");
     }
 
-    const url = new URL(raw);
+    assertDatabaseOperation({
+      ...process.env,
+      DATABASE_URL: raw,
+    }, "test");
 
-    if (
-      url.hostname !== integrationHost ||
-      url.pathname !== "/neondb" ||
-      url.protocol !== "postgresql:" ||
-      url.searchParams.get("sslmode") !== "verify-full"
-    ) {
-      throw new Error("UNSAFE_INTEGRATION_DATABASE");
-    }
-
-    process.env.DATABASE_URL = url.toString();
+    process.env.DATABASE_URL = raw;
 
     delete process.env.STRIPE_SECRET_KEY;
     delete process.env.STRIPE_WEBHOOK_SECRET;
@@ -55,6 +47,19 @@ describe.skipIf(!enabled)("PostgreSQL order integration", () => {
     try {
       for (const storeId of storeIds) {
         await db.$transaction(async tx => {
+          const ownedStore = await tx.store.findFirst({
+            where: {
+              id: storeId,
+              slug: { startsWith: `integration-${runId}-` },
+            },
+            select: { id: true },
+          });
+
+          if (!ownedStore) {
+            throw new Error("INTEGRATION_CLEANUP_SCOPE_MISMATCH");
+          }
+
+
           await tx.order.deleteMany({ where: { storeId } });
           await tx.product.deleteMany({ where: { storeId } });
           await tx.customer.deleteMany({ where: { storeId } });

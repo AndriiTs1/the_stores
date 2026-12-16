@@ -29,6 +29,12 @@ export function LineSwitcher({ tabs, home, label, afterBanner = false }: { tabs:
     parseLine(params.get("line")),
     tabs.map((t) => t.id),
   );
+  const demoHome = /^\/s\/demo\/(de|fr|it|en)$/.exec(home);
+  const outletDestination =
+    afterBanner && pathname === home && demoHome
+      ? `/${demoHome[1]}/outlet`
+      : null;
+
   const q = params.get("q");
   const href = (line: LineId) => withLine(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname, line);
   return (
@@ -42,9 +48,9 @@ export function LineSwitcher({ tabs, home, label, afterBanner = false }: { tabs:
           return (
             <li key={t.id} className={afterBanner ? "min-w-0 flex-1" : undefined}>
               <Link
-                href={href(t.id)}
-                scroll={false}
-                onClick={afterBanner ? () => {
+                href={outletDestination && t.id === "OUTLET" ? outletDestination : href(t.id)}
+                scroll={Boolean(outletDestination && t.id === "OUTLET")}
+                onClick={afterBanner && !(outletDestination && t.id === "OUTLET") ? () => {
                   document.getElementById("selection")?.scrollIntoView({
                     behavior: "smooth",
                     block: "start",

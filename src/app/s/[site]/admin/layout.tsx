@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect, forbidden } from "next/navigation";
-import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/authorization";
+import { getStoreAdminAccess } from "@/lib/authorization";
 import "../../../globals.css";
 import { fontVariables } from "../../../fonts";
 import { getBase, getStore } from "@/lib/tenant";
@@ -12,26 +11,10 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const { site } = await params;
   const store = await getStore(site);
 
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const access = await getStoreAdminAccess(store.id);
 
-  const [platformMembership, storeMembership] = await Promise.all([
-    db.platformMembership.findUnique({ where: { userId: user.id } }),
-    db.storeMembership.findUnique({
-      where: {
-        userId_storeId: {
-          userId: user.id,
-          storeId: store.id,
-        },
-      },
-    }),
-  ]);
-
-  const platformAllowed =
-    platformMembership?.role === "OWNER" ||
-    platformMembership?.role === "ADMIN";
-
-  if (!platformAllowed && !storeMembership) {
+  if (!access.allowed) {
+    if (access.reason === "UNAUTHORIZED") redirect("/login");
     forbidden();
   }
 

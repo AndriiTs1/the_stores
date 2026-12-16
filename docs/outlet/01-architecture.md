@@ -138,3 +138,21 @@ Production, реальные данные и миграции
 
 Утверждение архитектуры не означает,
 что все описанные возможности уже реализованы.
+
+
+## 8. Supplemental Discovery Architecture
+
+The approved Outlet customer navigation is:
+
+- Stores — default destination.
+- Categories — cross-store product discovery.
+- Special Offers — verified special benefits.
+
+Brand discovery remains available through
+search, filters and brand result pages.
+
+The supplemental specification is documented in
+[Discovery Architecture](10-discovery-architecture.md).
+
+Existing ADR decisions remain binding.
+Technical proposals require implementation review.

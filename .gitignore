@@ -53,3 +53,6 @@ next-env.d.ts
 
 # Playwright MCP screenshots and snapshots (local checks)
 /.playwright-mcp/
+
+# Local Neon CLI context
+/.neon

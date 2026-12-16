@@ -377,7 +377,7 @@ export function PhoneInput({
       autoComplete="tel"
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      className={`group/phone relative flex h-12 min-w-0 w-full items-center rounded-md border border-line bg-surface focus-within:border-meta focus-within:ring-1 focus-within:ring-meta xl:h-10 ${
+      className={`group/phone relative flex h-12 min-w-0 w-full items-center rounded-md border border-line bg-surface focus-within:border-meta focus-within:ring-1 focus-within:ring-meta ${
         invalid ? "border-accent" : ""
       } ${className}`}
     />

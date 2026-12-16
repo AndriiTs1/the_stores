@@ -1,9 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useId, useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { Heart, House, PlusCircle, SquaresFour, User } from "@phosphor-icons/react";
-import { AccountPanel, openAccountPanel, useAccountPanelOpen } from "@/components/account-panel";
+import { useAccountController } from "@/components/account-controller";
 import { BottomBar, type BottomBarItem } from "@/components/bottom-bar";
 import { goHome } from "@/components/home-link";
 import { useLineHref } from "@/components/line-switcher";
@@ -23,7 +23,6 @@ export function StorefrontBottomBar({
   base,
   locale,
   labels,
-  accountPanel,
 }: {
   base: string;
   locale: string;
@@ -37,10 +36,12 @@ export function StorefrontBottomBar({
     account: string;
     close: string;
   };
-  accountPanel: ReactNode;
 }) {
-  const panelOpen = useAccountPanelOpen();
-  const panelId = useId();
+  const {
+    open: panelOpen,
+    id: panelId,
+    openFrom,
+  } = useAccountController();
   const accountButton = useRef<HTMLButtonElement>(null);
   const current = activeTab(storePath(usePathname(), base), locale);
   const saved = useWishlist().ids?.length ?? 0;
@@ -69,20 +70,14 @@ export function StorefrontBottomBar({
           {
             ...item("account", labels.account, User),
             href: undefined,
-            dialog: { onOpen: openAccountPanel, open: panelOpen, controls: panelId, ref: accountButton },
+            dialog: { onOpen: () => {
+              if (accountButton.current) {
+                openFrom(accountButton.current);
+              }
+            }, open: panelOpen, controls: panelId, ref: accountButton },
           },
         ]}
       />
-      <AccountPanel
-        id={panelId}
-        open={panelOpen}
-        title={labels.account}
-        closeLabel={labels.close}
-        returnFocus={accountButton}
-        base={base}
-      >
-        {accountPanel}
-      </AccountPanel>
     </>
   );
 }

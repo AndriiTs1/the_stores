@@ -2,6 +2,7 @@ import { CHECKOUT_FIELD_LIMITS } from "./checkout-limits";
 import { z } from "zod";
 import type { Locale } from "./i18n";
 import { DEFAULT_DELIVERY_COUNTRIES } from "./delivery-market";
+import { EUROPE_COUNTRIES } from "./country-registry";
 import { normalizeCheckoutPhone } from "./phone-market";
 
 /**
@@ -30,6 +31,44 @@ function hasCheckoutLetter(value: string): boolean {
 function hasCheckoutAddressContent(value: string): boolean {
   return /[\p{L}\p{N}]/u.test(value);
 }
+
+/**
+ * Shared personal name contract for Account and Checkout.
+ * Existing orders retain their full-name representation.
+ */
+const personalNamePart = () =>
+  z.string({ error: "required" })
+    .refine(isCheckoutSingleLine, "invalid")
+    .pipe(
+      requiredText()
+        .max(CHECKOUT_FIELD_LIMITS.name, "tooLong")
+        .refine(hasCheckoutLetter, "invalid"),
+    );
+
+export function formatPersonalName(
+  firstName: string,
+  lastName: string,
+): string {
+  return `${firstName.trim()} ${lastName.trim()}`;
+}
+
+export const personalNameSchema = z
+  .object({
+    firstName: personalNamePart(),
+    lastName: personalNamePart(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      formatPersonalName(value.firstName, value.lastName)
+        .length > CHECKOUT_FIELD_LIMITS.name
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lastName"],
+        message: "tooLong",
+      });
+    }
+  });
 
 export const checkoutSchema = z.object({
   salutation: z.enum(SALUTATIONS, { error: "invalid" }).optional(),
@@ -81,6 +120,147 @@ export const checkoutSchema = z.object({
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
+
+/**
+ * Browser form contract: separate personal names.
+ * The persisted order contract remains CheckoutInput.
+ */
+export const checkoutFormSchema = checkoutSchema
+  .omit({ name: true })
+  .extend({
+    firstName: personalNamePart(),
+    lastName: personalNamePart(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      formatPersonalName(value.firstName, value.lastName)
+        .length > CHECKOUT_FIELD_LIMITS.name
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lastName"],
+        message: "tooLong",
+      });
+    }
+  });
+
+export type CheckoutFormInput =
+  z.infer<typeof checkoutFormSchema>;
+
+/**
+ * Account addresses are independent of delivery coverage.
+ * Reuse the existing contact validation without changing
+ * the checkout or persisted order contract.
+ */
+export const ACCOUNT_POSTCODE_MAX_LENGTH = 16;
+
+export const accountProfileSchema = checkoutSchema
+  .omit({ name: true, country: true, zip: true })
+  .extend({
+    firstName: personalNamePart(),
+    lastName: personalNamePart(),
+    country: z.enum(EUROPE_COUNTRIES, { error: "country" }),
+    zip: z
+      .string({ error: "required" })
+      .refine(isCheckoutSingleLine, "invalid")
+      .pipe(
+        z.string()
+          .trim()
+          .max(ACCOUNT_POSTCODE_MAX_LENGTH, "tooLong")
+          .refine(
+            (value) =>
+              value === "" ||
+              /^[\p{L}\p{N}][\p{L}\p{N} -]*$/u.test(value),
+            "invalid",
+          ),
+      ),
+  })
+  .superRefine((value, ctx) => {
+    const personal = personalNameSchema.safeParse({
+      firstName: value.firstName,
+      lastName: value.lastName,
+    });
+
+    if (!personal.success) {
+      for (const issue of personal.error.issues) {
+        ctx.addIssue({
+          code: "custom",
+          path: issue.path,
+          message: issue.message,
+        });
+      }
+    }
+
+    if (
+      (value.country === "CH" || value.country === "LI") &&
+      !/^\d{4}$/.test(value.zip)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["zip"],
+        message: value.zip ? "zip" : "required",
+      });
+    }
+  });
+
+export type AccountProfileInput =
+  z.infer<typeof accountProfileSchema>;
+
+
+
+/**
+ * Accept split names from the new checkout interface while
+ * preserving the existing validated order representation.
+ */
+export function parseCheckoutContact(
+  input: Record<string, unknown>,
+) {
+  const { firstName, lastName, ...contact } = input;
+
+  if (
+    Object.hasOwn(input, "firstName") ||
+    Object.hasOwn(input, "lastName")
+  ) {
+    if (Object.hasOwn(input, "name")) {
+      return {
+        success: false as const,
+        fieldErrors: { firstName: "invalid" },
+      };
+    }
+
+    const personal = personalNameSchema.safeParse({
+      firstName,
+      lastName,
+    });
+
+    if (!personal.success) {
+      return {
+        success: false as const,
+        fieldErrors: toFieldErrors(personal.error),
+      };
+    }
+
+    contact.name = formatPersonalName(
+      personal.data.firstName,
+      personal.data.lastName,
+    );
+  }
+
+  const parsed = checkoutSchema.safeParse(contact);
+
+  if (!parsed.success) {
+    return {
+      success: false as const,
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  return {
+    success: true as const,
+    data: parsed.data,
+  };
+}
+
 
 export const PRODUCT_STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
 export const ORDER_STATUSES = ["PENDING", "PAID", "FULFILLED", "CANCELLED", "REFUNDED"] as const;

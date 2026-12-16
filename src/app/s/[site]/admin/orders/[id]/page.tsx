@@ -1,20 +1,40 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
+import { getStoreAdminAccess } from "@/lib/authorization";
 import { Select } from "@/components/ui/select";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import type { ShippingAddress } from "@/lib/orders";
 import { getBase, getStore } from "@/lib/tenant";
-import { ORDER_STATUSES } from "@/lib/validation";
+import {
+  getAllowedOrderTransitions,
+  hasStorePermission,
+} from "@/lib/store-role-policy";
 import { setOrderStatus } from "../../actions";
 import { StatusBadge } from "../../status-badge";
 
 export default async function AdminOrder({ params }: PageProps<"/s/[site]/admin/orders/[id]">) {
   const { site, id } = await params;
   const store = await getStore(site);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) {
+    if (access.reason === "UNAUTHORIZED") redirect("/login");
+    forbidden();
+  }
+
+  if (!hasStorePermission(access.role, "orders.read")) {
+    forbidden();
+  }
+
   const base = await getBase();
   const order = await db.order.findFirst({ where: { id, storeId: store.id }, include: { items: true } });
   if (!order) notFound();
+
+  const transitions = getAllowedOrderTransitions(
+    access.role,
+    order.status,
+  );
 
   const a = order.shippingAddress as ShippingAddress;
   const fmt = (n: number) => formatMoney(n, "de", order.currency);
@@ -75,16 +95,24 @@ export default async function AdminOrder({ params }: PageProps<"/s/[site]/admin/
             <p className="text-muted">
               {order.paymentProvider ?? "—"} {order.paidAt && `· ${order.paidAt.toLocaleString("de-CH")}`}
             </p>
-            <form action={setOrderStatus.bind(null, site, order.id)} noValidate className="mt-4 flex gap-2">
-              <Select
-                name="status"
-                aria-label="Order status"
-                defaultValue={order.status}
-                options={ORDER_STATUSES.map((s) => ({ value: s, label: s }))}
-                className="flex-1"
-              />
-              <button className="btn h-10 px-4 py-0">Save</button>
-            </form>
+            {transitions.length > 0 ? (
+              <form action={setOrderStatus.bind(null, site, order.id)} noValidate className="mt-4 flex gap-2">
+                <Select
+                  name="status"
+                  aria-label="Order status"
+                  defaultValue={order.status}
+                  options={[order.status, ...transitions].map((s) => ({ value: s, label: s }))}
+                  className="flex-1"
+                />
+                <button type="submit" className="btn h-10 px-4 py-0">Save</button>
+              </form>
+            ) : (
+              <p className="mt-4 text-sm text-muted">
+                {access.role === "STAFF"
+                  ? "Read-only"
+                  : "No status changes available"}
+              </p>
+            )}
           </div>
         </aside>
       </div>

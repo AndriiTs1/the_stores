@@ -1,40 +1,43 @@
 # THE STORES Outlet - Implementation Progress
 
-Status: Planning baseline; implementation not yet audited.
+Status: Foundation active; repository architecture audit recorded.
 Scope: Outlet and controlled partner expansion.
 Original baseline commit: 64e3856d24685dba13f02d5380c8ccc14dfcd44d
 
 ## 01. Current project state
 
-- Nine preceding architecture documents verified.
+- Nine original architecture documents retained.
+- Supplemental Discovery Architecture recorded.
 - 100 business rules.
 - 70 proposed data model specifications.
 - 297 quality register identifiers.
 - 219 implementation tasks.
-- Existing implementation coverage: NOT AUDITED.
+- Repository architecture audit completed on 2026-12-14.
+- Full implementation requirement coverage: NOT VERIFIED.
 - Documentation approval does not prove implementation.
 - No Production or migration authorization.
 
 ## 02. Active development version
 
-- Next version: V0.1 Foundation.
+- Current version: V0.1 Foundation.
 - Active implementation task: NONE.
-- Next planned task: ROAD-FOUND-01.
-- Start only after documentation acceptance.
+- Next planned task: ROAD-FOUND-03.
+- Customer navigation concept accepted.
+- Supplemental technical specification remains proposed.
 - Preserve existing New, Second Story and Virtual Styling.
 
 ## 03. Complete implementation register
 
 | Status | Count |
 |---|---:|
-| PLANNED | 219 |
+| PLANNED | 217 |
 | IN_PROGRESS | 0 |
 | BLOCKED | 0 |
 | IMPLEMENTED | 0 |
-| VERIFIED | 0 |
+| VERIFIED | 2 |
 | DEFERRED | 0 |
 
-Verified roadmap completion: 0 of 219 tasks.
+Verified roadmap completion: 2 of 219 tasks.
 This is not a measurement of existing application functionality.
 
 ### V0.1 Foundation
@@ -43,8 +46,8 @@ Tasks: 18.
 
 | Task ID | Original roadmap task | Status | Evidence |
 |---|---|---|---|
-| ROAD-FOUND-01 | Repeat the current repository and architecture audit | PLANNED | - |
-| ROAD-FOUND-02 | Create a dedicated development branch | PLANNED | - |
+| ROAD-FOUND-01 | Repeat the current repository and architecture audit | VERIFIED | 2026-12-14 architecture audit; section 19; 10-discovery-architecture.md |
+| ROAD-FOUND-02 | Create a dedicated development branch | VERIFIED | feature/outlet-foundation at 1c44335 |
 | ROAD-FOUND-03 | Prepare isolated development and test environments | PLANNED | - |
 | ROAD-FOUND-04 | Extend the Store data model safely | PLANNED | - |
 | ROAD-FOUND-05 | Implement Store lifecycle and status controls | PLANNED | - |
@@ -587,5 +590,99 @@ Digital Studio remains PLANNED.
 
 Next Outlet implementation task: ROAD-FOUND-01,
 after storefront refinement acceptance.
+
+## 19. Foundation architecture audit and branch preparation
+
+Date: 2026-12-14.
+
+Repository baseline: 1c44335.
+Development branch: feature/outlet-foundation.
+
+### Architecture evidence
+
+The repository review covered:
+
+- Existing storefront and platform routing.
+- Product, variant and inventory models.
+- Store, seller and location boundaries.
+- Catalog search, filters and pagination.
+- Database relationships and migration constraints.
+- Authentication and authorization.
+- Administrative inventory operations.
+- Existing documentation and roadmap dependencies.
+
+Public competitive feature research was recorded.
+
+The approved customer navigation is:
+
+- Stores: default Outlet destination.
+- Categories: cross-store product discovery.
+- Special Offers: verified special benefits.
+
+Brands remain accessible through search and filters.
+All Products remains accessible through Categories.
+
+See `10-discovery-architecture.md`.
+
+### Audit limitations
+
+Twenty technical findings and verification gaps
+remain open.
+
+Twenty supplemental discovery requirements
+are recorded for subsequent roadmap mapping.
+
+The audit does not establish that every finding
+is a reproduced defect.
+
+The audit does not establish full implementation
+coverage, security acceptance or commercial readiness.
+
+No new application tests were executed as part
+of this documentation-only step.
+
+The technical specification, detailed URL policy,
+Special Offers eligibility and other open decisions
+require subsequent implementation review.
+
+Existing ADR decisions and P0/P1/P2 priorities
+remain binding.
+
+### Previous storefront release clarification
+
+The pending publication statements in section 18
+describe the historical state on 2026-12-13.
+
+Subsequent publication and mobile acceptance
+are recorded in:
+
+`../storefront-refinement-2026-12.md`
+
+The repository baseline includes the later
+mobile acceptance documentation.
+
+This clarification does not imply full responsive
+or commercial acceptance.
+
+### Roadmap status
+
+- ROAD-FOUND-01: VERIFIED — architecture audit recorded.
+- ROAD-FOUND-02: VERIFIED — development branch created.
+- ROAD-FOUND-03: PLANNED — next task.
+
+The audit task is accepted as a completed
+repository review, not as verification of all
+application requirements.
+
+All original 219 task identifiers remain unchanged.
+
+Verified tasks: 2.
+Remaining tasks: 217.
+
+No application code, database schema, database data,
+Production configuration or deployment is changed
+by this documentation step.
+
+No commit or push is authorized by this record.
 
 End of implementation progress register.

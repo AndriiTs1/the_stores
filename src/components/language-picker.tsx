@@ -23,7 +23,19 @@ function useLocaleHref(base: string) {
  * One look for a language everywhere (header, account screen): the current one red and bold with
  * a 2px red line under the letters, no circle or plate; the others grey, dark on hover or press. 44×44 tap area.
  */
-const languageClass = (selected: boolean) =>
+type LanguageAppearance = "default" | "dark";
+
+const languageClass = (
+  selected: boolean,
+  appearance: LanguageAppearance
+) =>
+  appearance === "dark"
+    ? `inline-flex size-11 shrink-0 items-center justify-center rounded text-[12px] uppercase no-underline hover:no-underline ${
+        selected
+          ? "font-semibold text-white"
+          : "font-medium text-white/65 hover:text-white"
+      }`
+    :
   `inline-flex size-11 items-center justify-center rounded text-[13px] uppercase md:w-9 lg:w-11 ${
     selected
       ? "font-bold text-accent underline decoration-2 underline-offset-[6px]"
@@ -38,9 +50,19 @@ const remember = (locale: string) => {
  * DE FR IT EN as plain text in the shared language style: in the header from md, on the account screen on phones.
  * Links to the same page in that language (no scroll to top), remembered in the NEXT_LOCALE cookie.
  */
-export function LanguageButtons({ locales, current, base }: { locales: string[]; current: string; base: string }) {
+export function LanguageButtons({
+  locales,
+  current,
+  base,
+  appearance = "default",
+}: {
+  locales: string[];
+  current: string;
+  base: string;
+  appearance?: LanguageAppearance;
+}) {
   const hrefFor = useLocaleHref(base);
-  return <LanguageButtonRow locales={locales} current={current} hrefFor={hrefFor} />;
+  return <LanguageButtonRow locales={locales} current={current} hrefFor={hrefFor} appearance={appearance} />;
 }
 
 /** Server fallback while useSearchParams suspends (and without JavaScript): same look, links to `path` in each language. */
@@ -49,24 +71,28 @@ export function LanguageButtonsFallback({
   current,
   base,
   path = "",
+  appearance = "default",
 }: {
   locales: string[];
   current: string;
   base: string;
   /** This page after the locale when the server knows it (e.g. "/account"); else the store root. */
   path?: string;
+  appearance?: LanguageAppearance;
 }) {
-  return <LanguageButtonRow locales={locales} current={current} hrefFor={(l) => `${base}/${l}${path}`} />;
+  return <LanguageButtonRow locales={locales} current={current} hrefFor={(l) => `${base}/${l}${path}`} appearance={appearance} />;
 }
 
 function LanguageButtonRow({
   locales,
   current,
   hrefFor,
+  appearance,
 }: {
   locales: string[];
   current: string;
   hrefFor: (l: string) => string;
+  appearance: LanguageAppearance;
 }) {
   return (
     // translate="no": browser translators must not turn "DE FR IT EN" into other words.
@@ -81,9 +107,15 @@ function LanguageButtonRow({
           aria-label={LANGUAGE_NAMES[l] ?? l}
           aria-current={l === current ? "true" : undefined}
           onNavigate={() => remember(l)}
-          className={languageClass(l === current)}
+          className={languageClass(l === current, appearance)}
         >
-          {l}
+          {appearance === "dark" ? (
+            <span className={`rounded border px-1.5 py-0.5 ${
+              l === current ? "border-white/50" : "border-transparent"
+            }`}>
+              {l}
+            </span>
+          ) : l}
         </Link>
       ))}
     </div>

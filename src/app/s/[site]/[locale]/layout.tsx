@@ -1,9 +1,15 @@
+import { StorefrontMain } from "@/components/storefront-main";
+import { StorefrontFooter } from "@/components/storefront-footer";
 import type { Metadata, Viewport } from "next";
 import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { Suspense } from "react";
 import "../../../globals.css";
 import { fontVariables } from "../../../fonts";
 import { AccountContent } from "@/components/account-content";
+import {
+  AccountControllerProvider,
+  AccountHeaderButton,
+} from "@/components/account-controller";
 import { MAIN_ID } from "@/components/account-panel";
 import { CartButton, CartCountProvider } from "@/components/cart-count";
 import { FocusOnNavigate } from "@/components/focus-on-navigate";
@@ -74,8 +80,74 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
         <StorefrontNavigationProvider>
           <CartCountProvider count={count}>
             <WishlistProvider storeSlug={store.slug}>
+              <AccountControllerProvider
+                base={base}
+                title={d.account}
+                closeLabel={d.close}
+                content={<AccountContent locales={store.locales} locale={locale} base={base} d={d} heading="h3" />}
+              >
               {/* Scrolls away with the page; only the header below sticks. */}
               {/* The store's message (settings); none → no bar. */}
+              {store.slug !== "demo" && (
+                <div className="bg-foreground text-background [--ring:#fff]">
+                  <div className="container-page flex min-h-8 items-center justify-between gap-3 py-2 text-xs font-medium tracking-wide">
+                    <nav
+                      aria-label="THE STORES"
+                      className="flex items-center gap-3"
+                    >
+                      <Link
+                        href={`/s/demo/${locale}`}
+                        className="group inline-flex min-h-6 items-center gap-1.5 rounded font-display font-semibold tracking-wide no-underline transition-opacity hover:opacity-75 hover:no-underline"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-x-0.5"
+                        >
+                          <path d="m15 18-6-6 6-6" />
+                        </svg>
+                        THE STORES
+                      </Link>
+                      <span
+                        aria-hidden="true"
+                        className="h-3 w-px bg-current opacity-25"
+                      />
+                      <Link
+                        href={`/${locale}/outlet`}
+                        className="group inline-flex min-h-6 items-center gap-1.5 rounded font-normal no-underline opacity-75 transition-opacity hover:opacity-100 hover:no-underline"
+                      >
+                        Outlet
+                        <svg
+                          aria-hidden="true"
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-0.5"
+                        >
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
+                      </Link>
+                    </nav>
+                    <div className="hidden md:block">
+                      <Suspense fallback={<LanguageButtonsFallback locales={store.locales} current={locale} base={base} appearance="dark" />}>
+                        <LanguageButtons locales={store.locales} current={locale} base={base} appearance="dark" />
+                      </Suspense>
+                    </div>
+                  </div>
+                </div>
+              )}
               {announcement && (
                 // White keyboard focus here: the grey outline would be too faint on black.
                 <div className="bg-foreground px-4 py-2 text-center text-xs font-medium tracking-wide text-background [--ring:#fff]">
@@ -97,7 +169,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                   <HomeLink
                     href={`${base}/${locale}`}
                     translate="no"
-                    className="min-w-0 break-words md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl xl:shrink-0"
+                    className="min-w-0 break-words md:col-start-1 md:row-start-1 md:justify-self-start md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl xl:shrink-0"
                   >
                     {store.name}
                   </HomeLink>
@@ -116,18 +188,29 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                     labels={{ placeholder: d.searchPlaceholder, submit: d.navSearch }}
                     className="order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 xl:order-none xl:ml-auto xl:min-w-0 xl:flex-1 xl:max-w-sm"
                   />
-                  <div className="ml-auto flex shrink-0 items-center gap-2 md:col-start-2 md:row-start-1 xl:ml-0">
+                  {/* From md the icons span the first row (right-aligned): half the row is too narrow for them up to ~880px. */}
+                  <div className="ml-auto flex shrink-0 items-center gap-2 md:col-span-2 md:col-start-1 md:row-start-1 md:justify-self-end xl:ml-0">
                     {/* From md the languages sit here; on phones they are on the account screen. */}
-                    <div className="hidden md:block lg:block">
-                      <Suspense fallback={<LanguageButtonsFallback locales={store.locales} current={locale} base={base} />}>
-                        <LanguageButtons locales={store.locales} current={locale} base={base} />
-                      </Suspense>
-                    </div>
-                    <SellHeaderLink
-                      href={`${base}/${locale}/sell`}
-                      label={<StableText text={d.sell} variants={dictVariants("sell", store.locales)} />}
-                      ariaLabel={d.sellLabel}
-                    />
+                    {store.slug === "demo" && (
+                      <div className="hidden md:block lg:block">
+                        <Suspense fallback={<LanguageButtonsFallback locales={store.locales} current={locale} base={base} />}>
+                          <LanguageButtons locales={store.locales} current={locale} base={base} />
+                        </Suspense>
+                      </div>
+                    )}
+                    {store.slug === "demo" && (
+                      <SellHeaderLink
+                        href={`${base}/${locale}/sell`}
+                        label={<StableText text={d.sell} variants={dictVariants("sell", store.locales)} />}
+                        ariaLabel={d.sellLabel}
+                      />
+                    )}
+                    {store.slug === "demo" && (
+                      <AccountHeaderButton
+                        label={d.account}
+                        href={`${base}/${locale}/account`}
+                      />
+                    )}
                     <WishlistHeaderLink
                       href={`${base}/${locale}/wishlist`}
                       labels={{ wishlist: d.wishlist, count: d.wishlistLabel }}
@@ -153,12 +236,32 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
 
               {/* tabIndex -1: after leaving the account panel by a link, focus starts here on the new page. */}
               {/* Bottom padding = the gap between home page sections (32px phones, 48px from md); the footer adds none. */}
-              <main id={MAIN_ID} tabIndex={-1} className="container-page flex-1 pt-6 pb-8 sm:pt-8 md:pb-12">
+              <StorefrontMain id={MAIN_ID} base={base} locale={locale}>
                 {children}
-              </main>
+              </StorefrontMain>
 
               {/* Phones: only the copyright line (the information pages are in the account panel). */}
-              <footer className="border-t border-line">
+              <StorefrontFooter
+                base={base}
+                locale={locale}
+                accountLegalLinks={
+                  <>
+                    <Link
+                      href={`${base}/${locale}/info/agb`}
+                      className="underline underline-offset-4 hover:text-accent"
+                    >
+                      {d.pageTerms}
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                    <Link
+                      href={`${base}/${locale}/info/datenschutz`}
+                      className="underline underline-offset-4 hover:text-accent"
+                    >
+                      {d.pagePrivacy}
+                    </Link>
+                  </>
+                }
+              >
                 <div className="container-page hidden gap-8 border-b border-line py-8 text-sm md:grid md:grid-cols-2 lg:grid-cols-4">
                   {(["service", "legal"] as const).map((group) => (
                     <nav key={group} aria-label={group === "service" ? d.footerService : d.footerLegal}>
@@ -180,7 +283,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                 <p className="container-page py-6 text-xs text-muted">
                   © {new Date().getFullYear()} <span className="uppercase">{store.name}</span>
                 </p>
-              </footer>
+              </StorefrontFooter>
 
               <FocusOnNavigate />
               <StorefrontBottomBar
@@ -196,8 +299,8 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                   account: d.account,
                   close: d.close,
                 }}
-                accountPanel={<AccountContent locales={store.locales} locale={locale} base={base} d={d} heading="h3" />}
               />
+              </AccountControllerProvider>
             </WishlistProvider>
           </CartCountProvider>
         </StorefrontNavigationProvider>

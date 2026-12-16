@@ -1,5 +1,7 @@
 "use server";
 
+import { parseCheckoutContact } from "@/lib/validation";
+
 import { buildPaymentRequest } from "@/lib/payment-request";
 import { canCompleteCheckout } from "@/lib/checkout-completion";
 import { verifyCartIdentity } from "@/lib/checkout-cart-identity";
@@ -33,7 +35,7 @@ import {
 } from "@/lib/orders";
 import { checkoutMode, createCheckoutSession, getStripe } from "@/lib/payments";
 import { getBase, getStoreAndLocale } from "@/lib/tenant";
-import { addToCartSchema, cartLineSchema, checkoutSchema, toFieldErrors, type FieldErrors } from "@/lib/validation";
+import { addToCartSchema, cartLineSchema, checkoutSchema, type FieldErrors } from "@/lib/validation";
 
 export type AddToCartState = { error?: string };
 
@@ -185,7 +187,11 @@ async function placeOrder(
   const checkoutData: Record<string, FormDataEntryValue> = {};
   const fieldErrors: FieldErrors = {};
 
-  for (const field of Object.keys(checkoutSchema.shape)) {
+  for (const field of [
+    ...Object.keys(checkoutSchema.shape),
+    "firstName",
+    "lastName",
+  ]) {
     const values = formData.getAll(field);
 
     if (values.length > 1) {
@@ -202,8 +208,10 @@ async function placeOrder(
     return { fieldErrors };
   }
 
-  const parsed = checkoutSchema.safeParse(checkoutData);
-  if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error) };
+  const parsed = parseCheckoutContact(checkoutData);
+  if (!parsed.success) {
+    return { fieldErrors: parsed.fieldErrors };
+  }
   const { email, phone, ...rest } = parsed.data;
   const address = { ...rest, phone: phone || undefined };
 

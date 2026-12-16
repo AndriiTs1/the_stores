@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { forbidden, redirect } from "next/navigation";
+import { getStoreAdminAccess } from "@/lib/authorization";
+import { hasStorePermission } from "@/lib/store-role-policy";
 import { OrderStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
@@ -9,8 +12,21 @@ export default async function AdminOrders({ params, searchParams }: PageProps<"/
   const { site } = await params;
   const { status } = await searchParams;
   const store = await getStore(site);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) {
+    if (access.reason === "UNAUTHORIZED") redirect("/login");
+    forbidden();
+  }
+
+  if (
+    !hasStorePermission(access.role, "orders.read")
+  ) {
+    forbidden();
+  }
+
   const base = await getBase();
-  const filter = typeof status === "string" && status in OrderStatus ? (status as OrderStatus) : undefined;
+  const filter = typeof status === "string" && Object.hasOwn(OrderStatus, status) ? (status as OrderStatus) : undefined;
 
   const orders = await db.order.findMany({
     where: { storeId: store.id, ...(filter ? { status: filter } : {}) },

@@ -369,9 +369,50 @@ model User {
   storeMemberships    StoreMembership[]
   sellerMemberships   SellerMembership[]
 
+  customerProfile CustomerProfile?
+
   @@unique([email])
   @@map("user")
 }
+
+// Platform-wide customer profile.
+// Ownership is derived from the authenticated User ID.
+model CustomerProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  firstName  String
+  lastName   String
+  salutation String?
+  phone      String?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  addresses  CustomerAddress[]
+}
+
+// Saved addresses belong exclusively to their profile.
+model CustomerAddress {
+  id             String   @id @default(cuid())
+  profileId      String
+  profile        CustomerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  country        String
+  city           String
+  zip            String
+  street         String
+  addressDetails String?
+
+  isDefault      Boolean  @default(false)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([profileId])
+}
+
 
 model Session {
   id        String   @id
@@ -475,4 +516,26 @@ model SellerMembership {
 
   @@unique([userId, sellerId])
   @@index([storeId, sellerId])
+}
+
+// Distributed authentication rate limiting.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@index([lastRequest])
+  @@map("rateLimit")
+}
+
+// Account-level authentication throttling.
+// Independent from Better Auth IP rate limiting.
+model AuthThrottle {
+  key        String   @id
+  count      Int
+  expiresAt  DateTime
+  generation String   @default(uuid()) @db.Uuid
+
+  @@index([expiresAt])
 }

@@ -1,4 +1,6 @@
-import { notFound } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
+import { getStoreAdminAccess } from "@/lib/authorization";
+import { hasStorePermission } from "@/lib/store-role-policy";
 import { db } from "@/lib/db";
 import { tr } from "@/lib/i18n";
 import { getBase, getStore } from "@/lib/tenant";
@@ -8,6 +10,25 @@ import { ProductForm, type ProductFormData } from "./product-form";
 export default async function AdminProduct({ params }: PageProps<"/s/[site]/admin/products/[id]">) {
   const { site, id } = await params;
   const store = await getStore(site);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) {
+    if (access.reason === "UNAUTHORIZED") redirect("/login");
+    forbidden();
+  }
+
+  if (
+    !hasStorePermission(access.role, "products.read") ||
+    !hasStorePermission(access.role, "inventory.read")
+  ) {
+    forbidden();
+  }
+
+  const canEdit =
+    hasStorePermission(access.role, "products.update") &&
+    hasStorePermission(access.role, "products.managePrices") &&
+    hasStorePermission(access.role, "inventory.adjust");
+
   const base = await getBase();
 
   const [product, locations] = await Promise.all([
@@ -38,7 +59,7 @@ export default async function AdminProduct({ params }: PageProps<"/s/[site]/admi
 
   return (
     <ProductForm
-      action={updateProduct.bind(null, site, product.id)}
+      action={canEdit ? updateProduct.bind(null, site, product.id) : null}
       product={data}
       heading={tr(product.title, "de")}
       viewHref={`${base}/${store.defaultLocale}/p/${product.slug}`}

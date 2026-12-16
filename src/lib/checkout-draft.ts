@@ -1,5 +1,5 @@
 import { CHECKOUT_FIELD_LIMITS } from "./checkout-limits";
-import { COUNTRIES, SALUTATIONS, type CheckoutInput } from "./validation";
+import { COUNTRIES, SALUTATIONS, type CheckoutInput, type CheckoutFormInput } from "./validation";
 
 /** Checkout form draft in sessionStorage, per store: survives client navigation; cleared on checkout reload or successful ordering. */
 export const checkoutDraftKey = (storeId: string) => `checkout-draft:${storeId}`;
@@ -18,12 +18,18 @@ export const CHECKOUT_DEFAULTS: CheckoutInput = {
 
 export const MAX_CHECKOUT_DRAFT_BYTES = 8192;
 
-const DRAFT_FIELD_LIMITS: Record<keyof CheckoutInput, number> =
-  CHECKOUT_FIELD_LIMITS;
+type CheckoutDraft =
+  Partial<CheckoutInput & CheckoutFormInput>;
+
+const DRAFT_FIELD_LIMITS = {
+  ...CHECKOUT_FIELD_LIMITS,
+  firstName: CHECKOUT_FIELD_LIMITS.name,
+  lastName: CHECKOUT_FIELD_LIMITS.name,
+};
 
 function sanitizeDraft(
   value: unknown,
-): Partial<CheckoutInput> | null {
+): CheckoutDraft | null {
   if (
     !value ||
     typeof value !== "object" ||
@@ -41,7 +47,7 @@ function sanitizeDraft(
       if (typeof field !== "string") return false;
 
       const limit =
-        DRAFT_FIELD_LIMITS[key as keyof CheckoutInput];
+        DRAFT_FIELD_LIMITS[key as keyof typeof DRAFT_FIELD_LIMITS];
 
       if (field.length > limit) return false;
 
@@ -55,7 +61,7 @@ function sanitizeDraft(
 
       return true;
     }),
-  ) as Partial<CheckoutInput>;
+  ) as CheckoutDraft;
 }
 
 function fitsDraft(raw: string): boolean {
@@ -68,7 +74,7 @@ function fitsDraft(raw: string): boolean {
 
 export function readCheckoutDraft(
   key: string,
-): Partial<CheckoutInput> | null {
+): CheckoutDraft | null {
   try {
     const raw = sessionStorage.getItem(key);
 

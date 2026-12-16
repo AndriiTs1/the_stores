@@ -121,8 +121,9 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
   const fmt = (n: number) => formatMoney(n, locale, store.currency);
   const financialSummary = (
     <OrderSummary
-      variant="fintech"
+      variant="premium"
       showHeading={false}
+      shippingMethodInfo={d.shippingMethodInfo}
       d={d}
       locale={locale}
       currency={store.currency}
@@ -132,8 +133,9 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
   );
   const summary = (
     <>
-      <details className="group/items min-w-0 border-y border-line">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-md py-3 text-sm font-medium focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-meta [&::-webkit-details-marker]:hidden">
+      <details className="group/items min-w-0 rounded-xl border border-line">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl p-3 text-sm font-medium focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-meta [&::-webkit-details-marker]:hidden">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface">
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
@@ -142,14 +144,20 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="size-5 shrink-0"
+            className="size-6 shrink-0"
           >
             <path d="M5 7h14l1 14H4L5 7Z" />
             <path d="M9 9V6a3 3 0 0 1 6 0v3" />
           </svg>
+          </span>
 
           <span className="min-w-0 flex-1">
-            {d.cart} ({totals.count})
+            <span className="block font-semibold">
+              {d.cart}
+            </span>
+            <span className="mt-1 block text-xs text-muted">
+              {d.quantity}: {totals.count}
+            </span>
           </span>
 
           <svg
@@ -165,7 +173,7 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
           </svg>
         </summary>
 
-        <div className="max-h-[min(320px,40svh)] overflow-y-auto overscroll-contain pt-3 pb-4 xl:max-h-[min(200px,25svh)]">
+        <div className="max-h-[min(320px,40svh)] overflow-y-auto overscroll-contain border-t border-line px-3 pt-3 pb-4 xl:max-h-[min(200px,25svh)]">
           <LineList lines={lines} d={d} fmt={fmt} />
         </div>
       </details>
@@ -175,8 +183,8 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
   );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1200px] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(320px,42%)] xl:gap-x-8 content-start items-start min-h-[calc(100svh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-56px)] sm:min-h-[calc(100svh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-64px)] md:min-h-[calc(100svh-var(--header-h,108px)-80px)]">
-      <h1 className="text-2xl font-black tracking-tight sm:text-3xl xl:col-span-2">{d.checkout}</h1>
+    <div className="mx-auto grid w-full max-w-[1440px] gap-6 xl:grid-cols-[minmax(0,840px)_440px] xl:grid-rows-[auto_1fr] xl:justify-center xl:gap-x-8 xl:gap-y-6 content-start items-start min-h-[calc(100svh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-56px)] sm:min-h-[calc(100svh-var(--header-h,108px)-56px-env(safe-area-inset-bottom)-64px)] md:min-h-[calc(100svh-var(--header-h,108px)-80px)]">
+      <h1 className="text-[22px] font-bold leading-tight tracking-tight xl:col-start-1 xl:row-start-1">{d.checkout}</h1>
 
       {/* Phone and tablet: one expandable order summary. */}
       <details className="group/mobile min-w-0 rounded-xl border border-line bg-background xl:hidden">
@@ -251,9 +259,7 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
           salutationMs: d.checkoutSalutationMs,
           addressDetails: d.checkoutAddressDetails,
           shipping: d.checkoutShippingAddress,
-          shippingMethodInfo: d.shippingMethodInfo,
           securePaymentInfo: d.securePaymentInfo,
-          shippingCost: totals.shipping === 0 ? d.free : fmt(totals.shipping),
           email: d.email,
           phone: d.checkoutPhoneOptional,
           name: d.name,
@@ -266,12 +272,11 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[site]/[loc
         countries={getDeliveryMarket(locale).all}
         closed={mode === "closed"}
         paymentMode={mode}
-        note={mode === "test" ? d.testModeNote : undefined}
       />
 
       {/* Desktop: summary in a sticky column on the right. */}
-      <aside className="hidden h-fit min-w-0 space-y-4 rounded-xl border border-line bg-background p-4 xl:sticky xl:top-[calc(var(--header-h,108px)+16px)] xl:block">
-        <h2 className="font-semibold">{d.summary}</h2>
+      <aside className="hidden h-fit min-w-0 space-y-6 rounded-2xl border border-line bg-background p-7 xl:col-start-2 xl:row-start-1 xl:row-span-2 xl:sticky xl:top-[calc(var(--header-h,108px)+16px)] xl:block">
+        <h2 className="font-sans text-[22px] font-semibold leading-tight tracking-tight">{d.summary}</h2>
         {summary}
       </aside>
     </div>

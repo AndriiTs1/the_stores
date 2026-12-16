@@ -149,7 +149,7 @@ export function AccountPanel({
     // and must not stick out past the screen edge.
     <div
       inert={!open}
-      className={`fixed inset-0 z-50 overflow-hidden md:hidden ${
+      className={`fixed inset-0 z-50 overflow-hidden ${
         open
           ? "visible"
           : "pointer-events-none invisible transition-[visibility] duration-200 motion-reduce:transition-none"

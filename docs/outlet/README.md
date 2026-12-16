@@ -87,3 +87,16 @@
 
 Архитектурные решения утверждаются последовательно.
 Нереализованные возможности не считаются готовыми.
+
+
+## 8. Supplemental documentation
+
+- [Discovery Architecture](10-discovery-architecture.md):
+  approved customer navigation, proposed technical
+  specification, audit findings and quality targets.
+
+- [Account and Authentication Architecture](11-account-auth-architecture.md):
+  global identity, security policy and local acceptance evidence.
+
+The canonical roadmap and existing architecture
+decisions remain unchanged.

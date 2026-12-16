@@ -26,13 +26,17 @@ export function ProductForm({
   viewHref,
   backHref,
 }: {
-  action: (state: ProductFormState, formData: FormData) => Promise<ProductFormState>;
+  action: ((state: ProductFormState, formData: FormData) => Promise<ProductFormState>) | null;
   product: ProductFormData;
   heading: string;
   viewHref: string;
   backHref: string;
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const canEdit = action !== null;
+  const [state, formAction, isPending] = useActionState(
+    action ?? (async () => ({} as ProductFormState)),
+    {},
+  );
   const errors = state.fieldErrors ?? {};
   const err = (name: string) => (errors[name] ? errorText(errors[name], "en") : undefined);
   const saved = state.savedAt != null && !state.fieldErrors && !isPending;
@@ -42,6 +46,7 @@ export function ProductForm({
       // Submit through onSubmit so React doesn't reset the inputs: invalid values stay visible next to their error.
       onSubmit={(e) => {
         e.preventDefault();
+        if (!canEdit || isPending) return;
         const formData = new FormData(e.currentTarget);
         startTransition(() => formAction(formData));
       }}
@@ -54,15 +59,21 @@ export function ProductForm({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 truncate text-2xl font-black tracking-tight">{heading}</h1>
         <div className="flex items-center gap-3">
-          <p role="status" className="w-16 text-right text-sm font-semibold text-green-700">
-            {saved ? "Saved ✓" : ""}
-          </p>
+          {canEdit ? (
+            <p role="status" className="w-16 text-right text-sm font-semibold text-green-700">
+              {saved ? "Saved ✓" : ""}
+            </p>
+          ) : (
+            <span className="text-sm text-muted">Read-only</span>
+          )}
           <Link href={viewHref} className="btn btn-ghost h-10 px-4 py-0">
             View
           </Link>
-          <button className="btn h-10 min-w-24 px-4 py-0" disabled={isPending}>
-            {isPending ? "Saving…" : "Save"}
-          </button>
+          {canEdit && (
+            <button type="submit" className="btn h-10 min-w-24 px-4 py-0" disabled={isPending}>
+              {isPending ? "Saving…" : "Save"}
+            </button>
+          )}
         </div>
       </div>
       {state.fieldErrors && (
@@ -72,11 +83,11 @@ export function ProductForm({
       <section className="grid gap-4 rounded-lg bg-background p-4 ring-1 ring-line sm:grid-cols-2 lg:grid-cols-5">
         {(["de", "fr", "it", "en"] as const).map((l) => (
           <Field key={l} name={`title_${l}`} label={`Title (${l})`} error={err(`title_${l}`)}>
-            {(aria) => <input className="input" name={`title_${l}`} defaultValue={product.title[l]} {...aria} />}
+            {(aria) => <input className="input" name={`title_${l}`} defaultValue={product.title[l]} readOnly={!canEdit} {...aria} />}
           </Field>
         ))}
         <Field name="status" label="Status" error={err("status")}>
-          {(aria) => (
+          {(aria) => canEdit ? (
             <Select
               id={aria.id}
               name="status"
@@ -84,6 +95,13 @@ export function ProductForm({
               options={PRODUCT_STATUSES.map((s) => ({ value: s, label: s }))}
               invalid={!!aria["aria-invalid"]}
               describedBy={aria["aria-describedby"]}
+            />
+          ) : (
+            <input
+              id={aria.id}
+              className="input"
+              value={product.status}
+              readOnly
             />
           )}
         </Field>
@@ -116,6 +134,7 @@ export function ProductForm({
                         name={`prices.${v.id}`}
                         inputMode="decimal"
                         defaultValue={v.price}
+                        readOnly={!canEdit}
                         {...aria}
                       />
                     )}
@@ -137,6 +156,7 @@ export function ProductForm({
                             inputMode="numeric"
                             name={`stock.${s.levelId}`}
                             defaultValue={s.quantity}
+                            readOnly={!canEdit}
                             {...aria}
                           />
                         )}

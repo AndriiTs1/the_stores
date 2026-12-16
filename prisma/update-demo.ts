@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { databaseOperationRefusal } from "./database-environment-guard";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { syncDemoCatalog } from "./demo-catalog";
@@ -7,9 +8,19 @@ import { DEMO_SLUG, demoStoreTexts } from "./demo-store";
 
 /**
  * Brings the demo store's texts (name, message bar, banner), its products' photos (with their credits), sellers, lines,
- * former prices and second-hand items (prisma/demo-catalog.ts) up to date in place: updates only, nothing deleted or recreated, so it is safe to run again and on a database with real orders.
+ * former prices and second-hand items (prisma/demo-catalog.ts) up to date in place: updates only, nothing deleted or recreated, restricted to the approved development database.
  *   npm run db:update-demo     (DATABASE_URL = the target database)
  */
+const refusal = databaseOperationRefusal(
+  process.env,
+  "development",
+);
+
+if (refusal) {
+  console.error(refusal);
+  process.exit(1);
+}
+
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {

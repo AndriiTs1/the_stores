@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { forbidden, redirect } from "next/navigation";
+import { getStoreAdminAccess } from "@/lib/authorization";
+import { hasStorePermission } from "@/lib/store-role-policy";
 import { db } from "@/lib/db";
 import { tr } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
@@ -8,6 +11,20 @@ import { StatusBadge } from "../status-badge";
 export default async function AdminProducts({ params }: PageProps<"/s/[site]/admin/products">) {
   const { site } = await params;
   const store = await getStore(site);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) {
+    if (access.reason === "UNAUTHORIZED") redirect("/login");
+    forbidden();
+  }
+
+  if (
+    !hasStorePermission(access.role, "products.read") ||
+    !hasStorePermission(access.role, "inventory.read")
+  ) {
+    forbidden();
+  }
+
   const base = await getBase();
 
   const products = await db.product.findMany({

@@ -1,0 +1,100 @@
+import type { Locale } from "./i18n";
+
+const en = {
+  emailLabel: "Email address",
+  emailPlaceholder: "Enter your email address",
+  passwordLabel: "Password",
+  passwordPlaceholder: "Enter your password",
+  invalidEmail: "Enter a valid email address",
+  requiredPassword: "Enter your password",
+  invalidCredentials: "Enter a valid email address and password.",
+  incorrectCredentials: "Incorrect email or password. Please try again.",
+  emailNotVerified: "Please verify your email address before signing in.",
+  connectionError: "Unable to sign in. Check your connection and try again.",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+  signIn: "Sign in",
+  signingIn: "Signing in...",
+  secureAccess: "Secure access to THE STORES",
+  rateLimited: "Too many sign-in attempts. Please try again later.",
+  rateLimitedWithRetry: "Too many sign-in attempts. Please try again in {seconds} s.",
+  serviceUnavailable: "Sign-in is temporarily unavailable. Please try again later.",
+  unexpectedError: "Unable to sign in. Please try again.",
+};
+
+export type AuthMessages = typeof en;
+
+export type AuthLocale = Locale;
+
+const messages = {
+  de: {
+    emailLabel: "E-Mail-Adresse",
+    emailPlaceholder: "Geben Sie Ihre E-Mail-Adresse ein",
+    passwordLabel: "Passwort",
+    passwordPlaceholder: "Geben Sie Ihr Passwort ein",
+    invalidEmail: "Geben Sie eine gültige E-Mail-Adresse ein",
+    requiredPassword: "Geben Sie Ihr Passwort ein",
+    invalidCredentials: "Geben Sie eine gültige E-Mail-Adresse und Ihr Passwort ein.",
+    incorrectCredentials: "E-Mail-Adresse oder Passwort falsch. Bitte versuchen Sie es erneut.",
+    emailNotVerified: "Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden.",
+    connectionError: "Anmeldung nicht möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    showPassword: "Passwort anzeigen",
+    hidePassword: "Passwort ausblenden",
+    signIn: "Anmelden",
+    signingIn: "Anmeldung läuft...",
+    secureAccess: "Sicherer Zugang zu THE STORES",
+    rateLimited: "Zu viele Anmeldeversuche. Bitte versuchen Sie es später erneut.",
+    rateLimitedWithRetry: "Zu viele Anmeldeversuche. Bitte versuchen Sie es in {seconds} s erneut.",
+    serviceUnavailable: "Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    unexpectedError: "Anmeldung nicht möglich. Bitte versuchen Sie es erneut.",
+  },
+  fr: {
+    emailLabel: "Adresse e-mail",
+    emailPlaceholder: "Saisissez votre adresse e-mail",
+    passwordLabel: "Mot de passe",
+    passwordPlaceholder: "Saisissez votre mot de passe",
+    invalidEmail: "Saisissez une adresse e-mail valide",
+    requiredPassword: "Saisissez votre mot de passe",
+    invalidCredentials: "Saisissez une adresse e-mail valide et votre mot de passe.",
+    incorrectCredentials: "Adresse e-mail ou mot de passe incorrect. Veuillez réessayer.",
+    emailNotVerified: "Veuillez confirmer votre adresse e-mail avant de vous connecter.",
+    connectionError: "Connexion impossible. Vérifiez votre connexion Internet et réessayez.",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    signIn: "Se connecter",
+    signingIn: "Connexion en cours...",
+    secureAccess: "Accès sécurisé à THE STORES",
+    rateLimited: "Trop de tentatives de connexion. Veuillez réessayer plus tard.",
+    rateLimitedWithRetry: "Trop de tentatives de connexion. Veuillez réessayer dans {seconds} s.",
+    serviceUnavailable: "La connexion est temporairement indisponible. Veuillez réessayer plus tard.",
+    unexpectedError: "Connexion impossible. Veuillez réessayer.",
+  },
+  it: {
+    emailLabel: "Indirizzo e-mail",
+    emailPlaceholder: "Inserisci il tuo indirizzo e-mail",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Inserisci la tua password",
+    invalidEmail: "Inserisci un indirizzo e-mail valido",
+    requiredPassword: "Inserisci la tua password",
+    invalidCredentials: "Inserisci un indirizzo e-mail valido e la tua password.",
+    incorrectCredentials: "Indirizzo e-mail o password errati. Riprova.",
+    emailNotVerified: "Conferma il tuo indirizzo e-mail prima di accedere.",
+    connectionError: "Impossibile accedere. Controlla la connessione e riprova.",
+    showPassword: "Mostra password",
+    hidePassword: "Nascondi password",
+    signIn: "Accedi",
+    signingIn: "Accesso in corso...",
+    secureAccess: "Accesso sicuro a THE STORES",
+    rateLimited: "Troppi tentativi di accesso. Riprova più tardi.",
+    rateLimitedWithRetry: "Troppi tentativi di accesso. Riprova tra {seconds} s.",
+    serviceUnavailable: "L'accesso è temporaneamente non disponibile. Riprova più tardi.",
+    unexpectedError: "Impossibile accedere. Riprova.",
+  },
+  en,
+} satisfies Record<AuthLocale, AuthMessages>;
+
+export function getAuthMessages(
+  locale: AuthLocale = "en",
+): AuthMessages {
+  return messages[locale];
+}

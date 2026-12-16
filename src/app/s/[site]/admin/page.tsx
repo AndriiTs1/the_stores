@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { forbidden, redirect } from "next/navigation";
+import { getStoreAdminAccess } from "@/lib/authorization";
+import { hasStorePermission } from "@/lib/store-role-policy";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { getBase, getStore } from "@/lib/tenant";
@@ -7,6 +10,21 @@ import { StatusBadge } from "./status-badge";
 export default async function AdminDashboard({ params }: PageProps<"/s/[site]/admin">) {
   const { site } = await params;
   const store = await getStore(site);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) {
+    if (access.reason === "UNAUTHORIZED") redirect("/login");
+    forbidden();
+  }
+
+  if (
+    !hasStorePermission(access.role, "orders.read") ||
+    !hasStorePermission(access.role, "products.read") ||
+    !hasStorePermission(access.role, "inventory.read")
+  ) {
+    forbidden();
+  }
+
   const base = await getBase();
 
   const since = daysAgo(30);

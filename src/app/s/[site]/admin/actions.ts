@@ -2,32 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/authorization";
+import { getStoreAdminAccess } from "@/lib/authorization";
+import {
+  getAllowedOrderTransitions,
+  hasStorePermission,
+} from "@/lib/store-role-policy";
 import { cancelOrderSafely } from "@/lib/orders";
 import { getStore } from "@/lib/tenant";
 import { orderStatusSchema, productUpdateSchema, toFieldErrors, type FieldErrors } from "@/lib/validation";
-
-// Server Actions must authorize each mutation independently of page/layout guards.
-async function requireStoreWriteAccess(storeId: string) {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("UNAUTHORIZED");
-
-  const [platform, store] = await Promise.all([
-    db.platformMembership.findUnique({ where: { userId: user.id } }),
-    db.storeMembership.findUnique({
-      where: { userId_storeId: { userId: user.id, storeId } },
-    }),
-  ]);
-
-  const platformAllowed =
-    platform?.role === "OWNER" || platform?.role === "ADMIN";
-  const storeAllowed =
-    store?.role === "OWNER" || store?.role === "MANAGER";
-
-  if (!platformAllowed && !storeAllowed) {
-    throw new Error("FORBIDDEN");
-  }
-}
 
 export type ProductFormState = { fieldErrors?: FieldErrors; savedAt?: number };
 
@@ -50,7 +32,18 @@ export async function updateProduct(
   formData: FormData,
 ): Promise<ProductFormState> {
   const store = await getStore(site);
-  await requireStoreWriteAccess(store.id);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) throw new Error(access.reason);
+
+  if (
+    !hasStorePermission(access.role, "products.update") ||
+    !hasStorePermission(access.role, "products.managePrices") ||
+    !hasStorePermission(access.role, "inventory.adjust")
+  ) {
+    throw new Error("FORBIDDEN");
+  }
+
   const product = await db.product.findFirst({
     where: { id: productId, storeId: store.id },
     include: { variants: { include: { inventory: true } } },
@@ -85,12 +78,48 @@ export async function updateProduct(
 
 export async function setOrderStatus(site: string, orderId: string, formData: FormData) {
   const store = await getStore(site);
-  await requireStoreWriteAccess(store.id);
+  const access = await getStoreAdminAccess(store.id);
+
+  if (!access.allowed) throw new Error(access.reason);
+
+  if (
+    !hasStorePermission(access.role, "orders.read") ||
+    (
+      !hasStorePermission(access.role, "orders.process") &&
+      !hasStorePermission(access.role, "orders.cancel")
+    )
+  ) {
+    throw new Error("FORBIDDEN");
+  }
+
   const status = orderStatusSchema.parse(formData.get("status"));
+
+  if (
+    status === "CANCELLED" &&
+    !hasStorePermission(access.role, "orders.cancel")
+  ) {
+    throw new Error("FORBIDDEN");
+  }
+
+  if (
+    status === "FULFILLED" &&
+    !hasStorePermission(access.role, "orders.process")
+  ) {
+    throw new Error("FORBIDDEN");
+  }
   const order = await db.order.findFirst({ where: { id: orderId, storeId: store.id } });
   if (!order) throw new Error("Order not found");
 
   if (status === order.status) return;
+
+  const transitions = getAllowedOrderTransitions(
+    access.role,
+    order.status,
+  );
+
+  if (!transitions.some((allowed) => allowed === status)) {
+    throw new Error("INVALID_ORDER_STATUS_TRANSITION");
+  }
 
   if (status === "CANCELLED" && order.status === "PENDING") {
     const cancelled = await cancelOrderSafely(store.id, order.id);
