@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   createAuthHttpTestFixture,
 } from "./auth-http-test-fixture";
@@ -44,6 +45,8 @@ describe.runIf(
       expect(await db.session.count({
         where: { userId },
       })).toBe(0);
+
+      await delay(11000);
 
       const failed = await signIn(password + "-incorrect");
 

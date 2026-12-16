@@ -1,5 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import {
   assertDatabaseOperation,
@@ -45,6 +46,8 @@ describe.runIf(
       })).toBeNull();
 
       cleanupAllowed = true;
+
+      await delay(11000);
 
       const startedAt = Date.now();
 
