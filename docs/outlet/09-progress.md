@@ -686,3 +686,118 @@ by this documentation step.
 No commit or push is authorized by this record.
 
 End of implementation progress register.
+
+## 20. Production release — 2026-12-16
+
+Status: PUBLISHED AND VERIFIED.
+
+### Release identity
+
+- Product: THE STORES.
+- Environment: Vercel Production.
+- Public domain: https://thestores.vercel.app
+- Release commit: ef9d60924727577836348b5338940dbec4c3e9a0.
+- Release branch: main.
+- Deployment ID: dpl_3irYTkhzsbA9GeBmTiBEPsrpWYcb.
+- Deployment status: Ready.
+- Production branch tracking: main.
+- Previous Production deployment:
+  dpl_CjjWCwn148VfHA4EXcE6PqcSWUzF.
+
+### Database release
+
+Production database migrations:
+15/15 completed.
+
+Four migrations applied successfully:
+
+- 20261214193057_customer_profile_addresses
+- 20261215083147_auth_rate_limit
+- 20261215100607_auth_account_throttle
+- 20261215100639_auth_throttle_generation
+
+Validation:
+- No failed or rolled-back migrations.
+- Production migrate status: up to date.
+- Production schema diff: empty.
+- Four new tables verified.
+- Ten indexes verified.
+- Two foreign keys verified.
+- AuthThrottle CHECK constraint verified.
+- Backup branch: backup-before-release-2026-12-16.
+
+### Git release
+
+- main advanced by fast-forward.
+- main, origin/main and origin/feature/outlet-foundation
+  point to ef9d609.
+- No merge conflicts.
+- Working tree clean at release acceptance.
+- No additional release commit required.
+
+### Production browser acceptance
+
+Desktop and mobile acceptance:
+
+- Browsers: Chromium and WebKit.
+- Desktop widths: 1440, 1280, 1024.
+- Mobile widths: 390, 375, 360.
+- Seven routes checked.
+- Total browser assertions: 84.
+- Blocking issues: 0.
+- Horizontal overflow: none.
+- Hydration errors: none.
+- Application HTTP 5xx errors: none.
+- Broken images: none.
+
+HTTP acceptance:
+- Root redirect: PASS.
+- DE, EN, FR, IT storefronts: PASS.
+- Account route: PASS.
+- Products, cart and wishlist: PASS.
+- Empty checkout redirect: PASS.
+- Auth session endpoint: PASS.
+
+### Code quality
+
+- TypeScript: PASS.
+- ESLint: PASS.
+- Unit tests: 1818 passed.
+- Skipped tests: 32.
+- Failed tests: 0.
+- Release migration rehearsal: PASS.
+
+### Account and commerce limitations
+
+Production currently has no registered users.
+
+Consequently:
+- Real customer login is not yet accepted.
+- Employee login and administrative access are not yet accepted.
+- Account profile and authenticated order history
+  require further implementation and testing.
+- Payment processing and real order creation
+  were not tested during this release.
+
+No synthetic production users or orders were created.
+
+### Release conclusion
+
+The ef9d609 version is published on the public
+Production domain and passed the recorded
+Desktop and Mobile acceptance checks.
+
+This release confirms the deployment and the
+verified existing storefront functionality.
+
+It does not mean the complete THE STORES
+commercial platform or Account Center is finished.
+
+The original 219 Outlet roadmap task identifiers
+and their acceptance statuses remain unchanged.
+
+Next development focus:
+Account Center — P-1, isolated DEV test customer
+and authenticated end-to-end acceptance.
+
+Production release accepted: 2026-12-16.
