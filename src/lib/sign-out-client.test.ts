@@ -4,6 +4,7 @@ import {
   AUTH_STORAGE_KEY,
   classifySignOutStatus,
   createSignOutAction,
+  hasSignedOutHere,
   notifySignedOut,
   requestSignOut,
   signOutDestination,
@@ -113,6 +114,7 @@ function fakeStorage() {
 
 describe("telling other tabs", () => {
   it("posts only the event type and time on the channel and through storage", () => {
+    expect(hasSignedOutHere()).toBe(false);
     FakeChannel.instances = [];
     const { log, storage } = fakeStorage();
     notifySignedOut({ BroadcastChannel: FakeChannel as unknown as typeof BroadcastChannel, localStorage: storage }, 1234);
@@ -124,6 +126,7 @@ describe("telling other tabs", () => {
       ["set", AUTH_STORAGE_KEY, JSON.stringify({ type: "signed-out", at: 1234 })],
       ["remove", AUTH_STORAGE_KEY, null],
     ]);
+    expect(hasSignedOutHere()).toBe(true); // this tab's own listener ignores the echo
   });
 
   it("falls back to storage when BroadcastChannel is missing", () => {
@@ -174,9 +177,13 @@ describe("listening in other tabs", () => {
     const [channel] = FakeChannel.instances;
     channel.onmessage!({ data: { type: "other" } } as MessageEvent);
     channel.onmessage!({ data: "signed-out" } as MessageEvent);
+    channel.onmessage!({ data: { type: "signed-out" } } as MessageEvent);
+    channel.onmessage!({ data: { type: "signed-out", at: "1" } } as MessageEvent);
+    channel.onmessage!({ data: { type: "signed-out", at: Number.NaN } } as MessageEvent);
     expect(onSignedOut).not.toHaveBeenCalled();
     channel.onmessage!({ data: { type: "signed-out", at: 1 } } as MessageEvent);
     expect(onSignedOut).toHaveBeenCalledTimes(1);
+    expect(onSignedOut).toHaveBeenCalledWith(1);
     stop();
     expect(channel.closed).toBe(true);
   });
@@ -189,8 +196,11 @@ describe("listening in other tabs", () => {
     s.fire(AUTH_STORAGE_KEY, null);
     s.fire(AUTH_STORAGE_KEY, "not json");
     expect(onSignedOut).not.toHaveBeenCalled();
+    s.fire(AUTH_STORAGE_KEY, JSON.stringify({ type: "signed-out" }));
+    expect(onSignedOut).not.toHaveBeenCalled();
     s.fire(AUTH_STORAGE_KEY, JSON.stringify({ type: "signed-out", at: 2 }));
     expect(onSignedOut).toHaveBeenCalledTimes(1);
+    expect(onSignedOut).toHaveBeenCalledWith(2);
     stop();
     expect(s.listeners.size).toBe(0);
   });

@@ -7,6 +7,8 @@ import "../../../globals.css";
 import { fontVariables } from "../../../fonts";
 import { AccountContent } from "@/components/account-content";
 import { AccountPanelEntry } from "@/components/account-panel-entry";
+import { AccountSessionSync } from "@/components/account-session-guard";
+import { getAccountView } from "@/lib/account-panel-state";
 import { DemoModeBar } from "@/components/demo-mode-bar";
 import { isDemoStoreSlug } from "@/lib/demo-mode";
 import {
@@ -58,10 +60,11 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
   const { store, locale } = await getStoreAndLocale(site, rawLocale);
   const base = await getBase();
   const d = getDict(locale);
-  const [count, collections, lines] = await Promise.all([
+  const [count, collections, lines, accountView] = await Promise.all([
     getCartCount(store.id),
     db.collection.findMany({ where: { storeId: store.id, inNav: true }, orderBy: { position: "asc" } }),
     storeLines(store.id),
+    getAccountView(), // one session read, shared with the account panel (cached per request)
   ]);
   const lineLabels = { OUTLET: d.lineOutlet, NEW: d.lineNew, PRELOVED: d.lineSecondStory };
   const announcement = tr(store.announcement, locale);
@@ -328,6 +331,8 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
               </StorefrontFooter>
 
               <FocusOnNavigate />
+              {/* A sign-out elsewhere, the back/forward cache, a return to the tab: no stale personal data. */}
+              <AccountSessionSync state={accountView.state} binding={accountView.binding} />
               <StorefrontBottomBar
                 base={base}
                 locale={locale}

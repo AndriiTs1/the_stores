@@ -65,8 +65,16 @@ type BrowserEnv = {
 
 const browser = () => globalThis as unknown as BrowserEnv;
 
+let signedOutHere = false;
+
+/** True once this tab announced its own sign-out: its listener ignores the echo while the page is replaced. */
+export function hasSignedOutHere(): boolean {
+  return signedOutHere;
+}
+
 /** Tells other tabs; never throws, so a missing channel or blocked storage cannot stop the sign-out. */
 export function notifySignedOut(env: BrowserEnv = browser(), now = Date.now()): void {
+  signedOutHere = true;
   const message: SignedOutMessage = { type: "signed-out", at: now };
   try {
     const channel = new env.BroadcastChannel!(AUTH_CHANNEL);
@@ -84,16 +92,24 @@ export function notifySignedOut(env: BrowserEnv = browser(), now = Date.now()): 
   }
 }
 
-const isSignedOut = (value: unknown): boolean =>
-  typeof value === "object" && value !== null && (value as { type?: unknown }).type === "signed-out";
+/** The time of a sign-out message, or null for anything else. */
+const signedOutAt = (value: unknown): number | null => {
+  if (typeof value !== "object" || value === null) return null;
+  const { type, at } = value as { type?: unknown; at?: unknown };
+  return type === "signed-out" && typeof at === "number" && Number.isFinite(at) ? at : null;
+};
 
-/** Calls `onSignedOut` when another tab signs out. Returns the unsubscribe function. Never throws. */
-export function subscribeSignedOut(onSignedOut: () => void, env: BrowserEnv = browser()): () => void {
+/**
+ * Calls `onSignedOut(at)` when another tab signs out, `at` being when it did (Date.now() there). Returns the
+ * unsubscribe function. Never throws.
+ */
+export function subscribeSignedOut(onSignedOut: (at: number) => void, env: BrowserEnv = browser()): () => void {
   const cleanups: (() => void)[] = [];
   try {
     const channel = new env.BroadcastChannel!(AUTH_CHANNEL);
     channel.onmessage = (event: MessageEvent) => {
-      if (isSignedOut(event.data)) onSignedOut();
+      const at = signedOutAt(event.data);
+      if (at !== null) onSignedOut(at);
     };
     cleanups.push(() => channel.close());
   } catch {
@@ -102,11 +118,13 @@ export function subscribeSignedOut(onSignedOut: () => void, env: BrowserEnv = br
   try {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== AUTH_STORAGE_KEY || !event.newValue) return;
+      let at: number | null = null;
       try {
-        if (isSignedOut(JSON.parse(event.newValue))) onSignedOut();
+        at = signedOutAt(JSON.parse(event.newValue));
       } catch {
         // Not ours.
       }
+      if (at !== null) onSignedOut(at);
     };
     env.addEventListener!("storage", onStorage);
     cleanups.push(() => env.removeEventListener?.("storage", onStorage));

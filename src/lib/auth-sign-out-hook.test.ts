@@ -95,6 +95,15 @@ describe("sign-out session revocation (Better Auth before hook)", () => {
     expect(await t.valid(cookie)).toBe(false);
   });
 
+  it("keeps the cart: only Better Auth's own cookies are cleared", async () => {
+    const cookie = await t.signUp("a@example.invalid");
+    const response = await t.signOut(`${cookie}; cart_store-1=%5B%5D`);
+    expect(response.status).toBe(200);
+    const cleared = response.headers.getSetCookie().map((c) => c.split("=")[0]);
+    expect(cleared.length).toBeGreaterThan(0);
+    for (const name of cleared) expect(name, name).toMatch(/^better-auth\./);
+  });
+
   it("answers 200 without a session cookie", async () => {
     const response = await t.signOut();
     expect(response.status).toBe(200);

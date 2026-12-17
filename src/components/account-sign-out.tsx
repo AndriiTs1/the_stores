@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { AuthLocale } from "@/lib/i18n-auth";
 import { getSignOutMessages, type SignOutMessages } from "@/lib/i18n-sign-out";
 import {
@@ -17,6 +17,8 @@ export function AccountSignOutView({
   error,
   errorId,
   className,
+  icon,
+  messageClassName = "",
   onClick,
 }: {
   t: SignOutMessages;
@@ -24,8 +26,12 @@ export function AccountSignOutView({
   error: SignOutError | null;
   errorId: string;
   className: string;
+  /** Leading icon (the account menu); the label then fills the rest of the row. */
+  icon?: ReactNode;
+  messageClassName?: string;
   onClick?: () => void;
 }) {
+  const label = pending ? t.signingOut : t.signOut;
   return (
     <div className="space-y-2">
       <button
@@ -36,16 +42,26 @@ export function AccountSignOutView({
         aria-describedby={error ? errorId : undefined}
         className={className}
       >
-        {pending ? t.signingOut : t.signOut}
+        {icon ? (
+          <>
+            {icon}
+            <span className="min-w-0 flex-1 leading-snug">{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </button>
       {error && (
-        <p id={errorId} role="alert" className="text-xs leading-5 text-accent">
+        <p id={errorId} role="alert" className={`text-xs leading-5 text-accent ${messageClassName}`}>
           {t[error]}
         </p>
       )}
     </div>
   );
 }
+
+/** Shared by every sign-out button in the document (sidebar, panel, page): one request at a time. */
+const signOutOnce = createSignOutAction();
 
 /**
  * Customer sign-out through Better Auth's POST /api/auth/sign-out. After a confirmed sign-out the whole document
@@ -56,22 +72,25 @@ export function AccountSignOutButton({
   locale,
   redirectTo,
   className,
+  icon,
+  messageClassName,
 }: {
   locale: AuthLocale;
   /** Same-origin path shown after signing out, e.g. /s/demo/de/account. */
   redirectTo: string;
   className: string;
+  icon?: ReactNode;
+  messageClassName?: string;
 }) {
   const t = getSignOutMessages(locale);
   const errorId = useId();
-  const [signOut] = useState(() => createSignOutAction());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<SignOutError | null>(null);
 
   async function onClick() {
     setPending(true);
     setError(null);
-    const outcome = await signOut();
+    const outcome = await signOutOnce();
     if (outcome === "signedOut") {
       notifySignedOut();
       window.location.replace(signOutDestination(redirectTo)); // stays pending until the new document loads
@@ -88,6 +107,8 @@ export function AccountSignOutButton({
       error={error}
       errorId={errorId}
       className={className}
+      icon={icon}
+      messageClassName={messageClassName}
       onClick={onClick}
     />
   );

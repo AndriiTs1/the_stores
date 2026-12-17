@@ -5,6 +5,8 @@ import { AccountLoadError } from "@/components/account-load-error";
 import { getCustomerProfile } from "@/lib/customer-profile-read-service";
 import { AccountWorkspace } from "@/components/account-workspace";
 import { AccountDetailsForm } from "@/components/account-details-form";
+import { PersonalContent } from "@/components/account-session-guard";
+import { AccountSignOutButton } from "@/components/account-sign-out";
 import { getDeliveryMarket } from "@/lib/delivery-market";
 import { getDict } from "@/lib/i18n";
 import { getBase, getStoreAndLocale, languageAlternates } from "@/lib/tenant";
@@ -110,6 +112,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
       contact: "Personal information",
     },
   }[locale];
+  const accountPath = `${base}/${locale}/account`;
 
   return (
     <div className="mx-auto w-full max-w-[1200px] md:flex md:flex-1 md:flex-col md:max-w-none">
@@ -119,7 +122,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <h1 className="mb-6 text-[22px] font-bold tracking-tight">
             {d.account}
           </h1>
-          <AccountSidebar locale={locale} label={d.account} />
+          <AccountSidebar locale={locale} label={d.account} signOutTo={accountPath} />
         </aside>
         <AccountWorkspace>
           <header className="mx-auto mb-6 w-full max-w-[840px] space-y-1">
@@ -127,6 +130,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               {details.title}
             </h2>
           </header>
+        <PersonalContent locale={locale}>
         <AccountDetailsForm
           locale={locale}
           countries={getDeliveryMarket(locale).all.map(
@@ -156,6 +160,15 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             country: d.country,
           }}
         />
+        </PersonalContent>
+          {/* Phones: the sidebar is hidden, so signing out sits at the end of the page (Stage 3.8). */}
+          <div className="mt-8 border-t border-line pt-6 md:hidden">
+            <AccountSignOutButton
+              locale={locale}
+              redirectTo={accountPath}
+              className="btn btn-ghost min-h-12 w-full text-center leading-tight whitespace-normal! [overflow-wrap:anywhere]"
+            />
+          </div>
         </AccountWorkspace>
       </div>
     </div>
