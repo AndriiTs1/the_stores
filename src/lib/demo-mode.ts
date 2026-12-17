@@ -1,10 +1,17 @@
 /**
- * Demo mode: a signed-in owner session (cookie) that shows the design previews of local development on the hosted
- * site — the Outlet store cards, the AVENUE storefront and the registration form. It is visual only: no data is
- * written, sign-up stays disabled on the server (auth.ts) and visitors without the session see the public site.
+ * Demo mode: the design previews of local development on the hosted site — the Outlet store cards, the AVENUE
+ * storefront and the registration form — open during development (PUBLIC_DESIGN_PREVIEW) or, once that is off, for a
+ * signed owner session (cookie). It is visual only: no data is written and sign-up stays disabled on the server.
  * Shared by the proxy and the server, so nothing here may import server-only code.
  */
 export const DEMO_COOKIE = "ts_demo";
+
+/**
+ * Development stage (owner decision, 2026-12-17): the design previews are open to every visitor of the hosted site,
+ * as on localhost, without the demo code. Only the previews open; every server-side refusal stays. Set to false
+ * before the commercial launch: the signed demo session (demo-access.ts) then gates the previews again.
+ */
+export const PUBLIC_DESIGN_PREVIEW = true;
 
 /**
  * Demo storefronts that have no Store row in Production: shown from an existing store's catalog with their own
@@ -56,4 +63,14 @@ export function demoStoreRequestAllowed(method: string, rest: string): boolean {
   if (locale === "admin") return false;
   if (!DEMO_STORE_PAGES.has(page)) return false;
   return page !== "checkout" || sub === ""; // the checkout page itself, not initialize / cancel
+}
+
+/**
+ * Pages that show demo data or a preview — the Outlet store cards, demo storefronts, the account entry with the
+ * registration preview and /demo — kept out of search engines while previews are shown.
+ * `site` is the store the proxy resolved (null on the platform), `pathname` the request path.
+ */
+export function isDemoPreviewPath(site: string | null, pathname: string): boolean {
+  if (site) return isDemoStoreSlug(site) || /\/account(\/|$)/.test(pathname);
+  return /^\/(de|fr|it|en)\/outlet(\/|$)/.test(pathname) || /^\/demo(\/|$)/.test(pathname);
 }

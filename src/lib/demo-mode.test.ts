@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoStoreRequestAllowed, isDemoStoreSlug } from "./demo-mode";
+import { demoStoreRequestAllowed, isDemoPreviewPath, isDemoStoreSlug } from "./demo-mode";
 
 describe("demo storefronts", () => {
   it("knows AVENUE only", () => {
@@ -24,5 +24,21 @@ describe("demo storefronts", () => {
       "/de/order/abc", "/de/unknown"]) {
       expect(demoStoreRequestAllowed("GET", path), path).toBe(false);
     }
+  });
+});
+
+describe("demo preview pages kept out of search engines", () => {
+  it("covers the Outlet cards, demo storefronts, account entry and /demo", () => {
+    expect(isDemoPreviewPath(null, "/de/outlet")).toBe(true);
+    expect(isDemoPreviewPath(null, "/fr/outlet/offers")).toBe(true);
+    expect(isDemoPreviewPath(null, "/demo")).toBe(true);
+    expect(isDemoPreviewPath("avenue", "/s/avenue/de/p/hoodie-hilltop")).toBe(true);
+    expect(isDemoPreviewPath("demo", "/s/demo/de/account")).toBe(true);
+  });
+
+  it("leaves the public store pages indexable", () => {
+    expect(isDemoPreviewPath("demo", "/s/demo/de")).toBe(false);
+    expect(isDemoPreviewPath("demo", "/s/demo/de/p/windjacke-ridge")).toBe(false);
+    expect(isDemoPreviewPath(null, "/de/impressum")).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { hasDemoAccess } from "@/lib/demo-access";
+import { hasDemoAccess, hasDemoSession } from "@/lib/demo-access";
 import { enterDemoMode, exitDemoMode } from "./actions";
 
 export const metadata: Metadata = { title: "Demo", robots: { index: false, follow: false } };
@@ -22,6 +22,7 @@ const pages = [
 
 export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const active = await hasDemoAccess();
+  const session = await hasDemoSession();
   const { e } = await searchParams;
   const error = typeof e === "string" ? errors[e] : undefined;
 
@@ -32,7 +33,8 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
       {active ? (
         <>
           <p className="mt-3 text-sm text-muted">
-            Demo-Modus aktiv. Vorschau ohne Registrierung, Zahlungen oder Bestellungen.
+            {session ? "Demo-Modus aktiv." : "Entwicklungsphase: die Vorschau ist ohne Code geöffnet."} Vorschau ohne
+            Registrierung, Zahlungen oder Bestellungen.
           </p>
           <ul className="mt-6 space-y-2">
             {pages.map((page) => (
@@ -43,11 +45,11 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
               </li>
             ))}
           </ul>
-          <form action={exitDemoMode} className="mt-8">
+          {session && <form action={exitDemoMode} className="mt-8">
             <button type="submit" className="btn-ghost min-h-11 w-full rounded-lg border border-line text-sm">
               Demo-Modus beenden
             </button>
-          </form>
+          </form>}
         </>
       ) : (
         <form action={enterDemoMode} className="mt-6 space-y-4">
