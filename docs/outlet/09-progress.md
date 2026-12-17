@@ -897,3 +897,63 @@ Release worktree (from 77927cf plus the interface files):
   OUT-2 work, unchanged; to be synchronized with main
   before OUT-2.4 resumes.
 - Next: owner acceptance on a real phone, then OUT-2.4.
+
+## 22. Protected demo mode on the main domain — 2026-12-17
+
+### Release
+
+- Commit: 69d54e40dbbcfc0de75b83ffd9904fce458cd455
+  (branch refinement/demo-mode, main by fast-forward).
+- Deployment: dpl_3PrwFDKCXccvRLAHDBMw4Pa7Ez3R (Ready).
+- Rollback target: dpl_6pRTKdqhWnoXY4BbUooRXXG9tqsq (72038e5).
+- Vercel change approved by the owner: one Production
+  variable DEMO_ACCESS_CODE (Secret). Nothing else changed.
+
+### What it does
+
+- Entry: https://thestores.vercel.app/demo — access code
+  form; the code is kept in the owner's macOS Keychain
+  ("THE STORES demo access"), never in Git, docs or URLs.
+- Session: HMAC-signed HttpOnly Secure SameSite=Lax cookie,
+  7 days; checked on the server for every preview.
+- Revocation: "Demo-Modus beenden" ends the session; a new
+  DEMO_ACCESS_CODE ends all sessions; removing the variable
+  turns demo mode off.
+- Brute-force brake: 5 wrong codes per address and 30 per
+  instance in 15 minutes; the code has about 100 bits.
+- Previews in a demo session: 12 Outlet store cards,
+  AVENUE storefront, registration form preview.
+- AVENUE: no Store row in Production; shown read-only from
+  the demo store's catalog with the AVENUE branding of the
+  DEV row. The proxy passes only GET page requests;
+  checkout steps, orders, admin and all writes return 404;
+  getStore never serves it to a server action.
+- Demo responses: X-Robots-Tag noindex, no-store; a yellow
+  bar marks every demo page.
+- Unchanged: public site for visitors, sign-up disabled on
+  the server, payments, Production database (no writes,
+  no seed, no migration).
+
+### Verification
+
+- TypeScript, ESLint, git diff --check: PASS.
+- Unit tests: 1863 passed, 32 skipped, 0 failed
+  (16 new demo tests: token, code, brake, proxy rules,
+  getStore refusal in server actions).
+- Production build: PASS; Outlet, /demo and store routes
+  render per request.
+- Local production build, server matrix: 33/35; the two
+  differences are expected (the DEV database has a real
+  avenue row, which wins over the demo store).
+- Browser flow (local, 3 engines, phone and desktop): 57/57.
+- Regression E2E: 106 passed, 2 failed (phone-navigation,
+  already failing on baseline 77927cf).
+- Production, 3 engines × 390/768/1440 px: 164/167; the 3
+  are WebKit console messages about cancelled RSC prefetches
+  that also appear for visitors without demo mode.
+
+### Not changed
+
+- OUT-1, OUT-2, OUT-2.4: unchanged on feature/outlet-foundation.
+- AR-OUT-2.4-1: PROPOSED.
+- Migrations 16 and 17 not applied to Production.
