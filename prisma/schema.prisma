@@ -77,36 +77,58 @@ enum OrderStatus {
   REFUNDED
 }
 
+/**
+ * Lifecycle of a store (docs/outlet/03-data-model.md §03). A new store starts as a DRAFT, which is not public.
+ */
+enum StoreStatus {
+  DRAFT
+  READY
+  ACTIVE
+  PAUSED
+  SUSPENDED
+  ARCHIVED
+}
+
+/**
+ * DEMO: demonstration data, never listed as a partner. COMMERCIAL: a verified commercial partner.
+ */
+enum StoreKind {
+  DEMO
+  COMMERCIAL
+}
+
 model Store {
-  id               String   @id @default(cuid())
-  slug             String   @unique
+  id               String      @id @default(cuid())
+  slug             String      @unique
   name             String
-  defaultLocale    String   @default("de")
-  locales          String[] @default(["de", "fr", "it", "en"])
-  currency         String   @default("CHF")
-  vatRateBp        Int      @default(810) // 8.1 % in basis points
-  shippingFlat     Int      @default(900) // CHF 9.00
-  freeShippingFrom Int?     @default(10000) // free from CHF 100.00
+  status           StoreStatus @default(DRAFT) // fail-closed: a new store is not public
+  kind             StoreKind   @default(DEMO) // fail-closed: a new store is never a partner
+  defaultLocale    String      @default("de")
+  locales          String[]    @default(["de", "fr", "it", "en"])
+  currency         String      @default("CHF")
+  vatRateBp        Int         @default(810) // 8.1 % in basis points
+  shippingFlat     Int         @default(900) // CHF 9.00
+  freeShippingFrom Int?        @default(10000) // free from CHF 100.00
   contactEmail     String?
-  orderCounter     Int      @default(1000)
+  orderCounter     Int         @default(1000)
   // Storefront trust strip: each promise shows only when the store has set it.
   returnDays       Int? // e.g. 30 → "returns within 30 days"
-  originalGoods    Boolean  @default(false) // the store states it sells new, original goods
-  paymentMethods   String[] @default([]) // enabled in Stripe, e.g. ["card", "twint"]; shown only with Stripe configured
+  originalGoods    Boolean     @default(false) // the store states it sells new, original goods
+  paymentMethods   String[]    @default([]) // enabled in Stripe, e.g. ["card", "twint"]; shown only with Stripe configured
   // Storefront home. Localized texts; a part without text is not shown.
   announcement     Json? // bar above the header, on every page
   announcementHref String? // its link: a path after the locale ("/" = catalogue, "/collections/sport") or a full URL
   bannerEyebrow    Json? // home banner: small line above the title
   bannerTitle      Json? // banner title; no title → no banner
   bannerText       Json? // one line under the title
-  bannerEnabled    Boolean  @default(false) // the home banner is shown only when switched on
+  bannerEnabled    Boolean     @default(false) // the home banner is shown only when switched on
   bannerImageUrl   String? // banner picture: an image URL or a path in /public
   bannerHref       Json? // localized link of the banner button: a path after the locale or a full URL; none → the products
   // Square store icon (browser tab, phone home screen): an image URL or a path in /public. None → the store's
   // initials on the accent colour, generated.
   iconUrl          String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
   domains     Domain[]
   staff       StaffUser[]
