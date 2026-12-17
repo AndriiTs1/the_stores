@@ -40,7 +40,19 @@ export async function createCustomerAuthIntegrationFixture() {
 
   const run = randomUUID().slice(0, 8);
   const { db } = await import("./db");
-  const rateLimitBefore = new Set((await db.rateLimit.findMany({ select: { id: true } })).map((r) => r.id));
+  // A run never starts on top of another run's records: those need recovery (runRemoval) first.
+  const leftovers = await retrying(() =>
+    Promise.all([
+      db.user.count({ where: { email: { contains: "-s38c-" } } }),
+      db.store.count({ where: { slug: { startsWith: "auth-it-" } } }),
+      db.customer.count({ where: { email: { contains: "-s38c-" } } }),
+      db.order.count({ where: { email: { contains: "-s38c-" } } }),
+    ]),
+  );
+  if (leftovers.some((n) => n > 0)) throw new Error("SYNTHETIC_LEFTOVERS_PRESENT");
+  const rateLimitBefore = new Set(
+    (await retrying(() => db.rateLimit.findMany({ select: { id: true } }))).map((r) => r.id),
+  );
   const removal = await runRemoval(run, rateLimitBefore);
   const { tag, users: identities } = removal;
 
@@ -69,7 +81,7 @@ export async function createCustomerAuthIntegrationFixture() {
   const cleanup = once(removal.remove);
 
   try {
-    await db.$transaction(async (tx) => {
+    await retrying(() => db.$transaction(async (tx) => {
       for (const user of users) {
         await tx.user.create({ data: { id: user.id, name: user.name, email: user.email, emailVerified: true } });
         await tx.account.create({
@@ -104,7 +116,7 @@ export async function createCustomerAuthIntegrationFixture() {
       });
       await tx.inventoryLevel.create({ data: { variantId: ids.variant, locationId: ids.location, quantity: 5 } });
       await tx.storeMembership.create({ data: { userId: staff.id, storeId: store.id, role: "STAFF" } });
-    }, TRANSACTION);
+    }, TRANSACTION));
   } catch (error) {
     await cleanup();
     throw error;
@@ -117,6 +129,24 @@ const ROLES = ["customer-a", "customer-b", "staff"] as const;
 
 /** The test database may be waking up (Neon autosuspend): wait for a connection instead of failing the cleanup. */
 const TRANSACTION = { maxWait: 30_000, timeout: 60_000 };
+
+/** Connection-level failures only (database waking up, dropped connection); data errors are never retried. */
+const TRANSIENT = new Set(["P1001", "P1002", "P1008", "P1017", "P2024", "P2028"]);
+const isTransient = (error: unknown) =>
+  TRANSIENT.has((error as { code?: string })?.code ?? "") ||
+  /ECONNRESET|ETIMEDOUT|ECONNREFUSED|Connection terminated|socket hang up/i.test(String((error as Error)?.message));
+
+/** At most 4 attempts, 2 s, 4 s, 6 s apart; every attempt is a whole transaction (all or nothing). */
+async function retrying<T>(task: () => Promise<T>, attempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await task();
+    } catch (error) {
+      if (attempt >= attempts || !isTransient(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    }
+  }
+}
 
 /**
  * Removal of one run's records, identified exactly: users by their run e-mails (and ids found under them), the
@@ -146,8 +176,15 @@ export async function runRemoval(run: string, rateLimitBefore: ReadonlySet<strin
   const throttleKeys = emails.map((email) => createAuthThrottleKey(email));
   const before = [...rateLimitBefore];
 
+  /** Idempotent; retried on transient connection errors; fails unless nothing of the run is left afterwards. */
   async function remove() {
     assertDatabaseOperation(process.env, CUSTOMER_AUTH_TEST);
+    await retrying(() => removeOnce());
+    const left = await retrying(() => remaining());
+    if (Object.values(left).some((n) => n !== 0)) throw new Error("SYNTHETIC_CLEANUP_INCOMPLETE");
+  }
+
+  async function removeOnce() {
     await db.$transaction(async (tx) => {
       const store = await tx.store.findUnique({ where: { slug: storeSlug }, select: { id: true, name: true } });
       if (store) {
