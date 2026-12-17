@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { DEMO_COOKIE } from "./demo-mode";
+import { DEMO_COOKIE, PUBLIC_DESIGN_PREVIEW } from "./demo-mode";
 
 type Env = Record<string, string | undefined>;
 
@@ -48,10 +48,15 @@ export function verifyDemoToken(env: Env, token: string | undefined, nowSeconds:
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
-/** The server-side check behind every demo preview. */
-export async function hasDemoAccess(): Promise<boolean> {
+/** A signed demo session of this browser (entered with the access code on /demo). */
+export async function hasDemoSession(): Promise<boolean> {
   const token = (await cookies()).get(DEMO_COOKIE)?.value;
   return verifyDemoToken(process.env, token, Math.floor(Date.now() / 1000));
+}
+
+/** The server-side check behind every demo preview: open during development (demo-mode.ts), else a demo session. */
+export async function hasDemoAccess(): Promise<boolean> {
+  return PUBLIC_DESIGN_PREVIEW || (await hasDemoSession());
 }
 
 /**

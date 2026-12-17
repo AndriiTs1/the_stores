@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale } from "@/lib/i18n";
 import { DEFAULT_STORE_SLUG, rootHosts } from "@/lib/platform";
-import { DEMO_COOKIE, demoStoreRequestAllowed, isDemoStoreSlug } from "@/lib/demo-mode";
+import {
+  DEMO_COOKIE,
+  demoStoreRequestAllowed,
+  isDemoPreviewPath,
+  isDemoStoreSlug,
+  PUBLIC_DESIGN_PREVIEW,
+} from "@/lib/demo-mode";
 
 /**
  * Multi-tenant routing.
@@ -69,6 +75,8 @@ export function proxy(req: NextRequest) {
   if (req.cookies.has(DEMO_COOKIE)) {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("Cache-Control", "private, no-store");
+  } else if (PUBLIC_DESIGN_PREVIEW && isDemoPreviewPath(site && decodeURIComponent(site).toLowerCase(), pathname)) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
   return res;
 }
