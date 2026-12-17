@@ -10,6 +10,7 @@ import { AccountSignOutButton } from "@/components/account-sign-out";
 import { getDeliveryMarket } from "@/lib/delivery-market";
 import { getDict } from "@/lib/i18n";
 import { getBase, getStoreAndLocale, languageAlternates } from "@/lib/tenant";
+import { getAccountView } from "@/lib/account-panel-state";
 
 export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]/account">) {
   const { site, locale } = await params;
@@ -138,6 +139,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           )}
           canSave
           initialValues={profile.values}
+          viewBinding={(await getAccountView()).binding}
           previewNote=""
           labels={{
             contact: details.contact,

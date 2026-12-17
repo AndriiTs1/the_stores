@@ -11,7 +11,7 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 
-import { getAccountPanelState, getAccountView, viewBelongsToSession } from "./account-panel-state";
+import { getAccountPanelState, getAccountView, requireCustomerForView, viewBelongsToSession } from "./account-panel-state";
 
 const customer = (id: string, emailVerified = true) => ({
   user: { id: `user-${id}`, email: `${id}@example.invalid`, emailVerified },
@@ -65,5 +65,61 @@ describe("account view of the request's session", () => {
     expect(await getAccountView()).toEqual({ state: "LOAD_FAILED", binding: null });
     expect(await viewBelongsToSession("x.y")).toBe(false);
     logger.mockRestore();
+  });
+
+  describe("requireCustomerForView (profile writes)", () => {
+    it("returns the identity of the session the page was rendered for", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      expect(await requireCustomerForView(binding)).toEqual({ userId: "user-a", email: "a@example.invalid" });
+    });
+
+    it("customer A's page cannot write while customer B is signed in", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      mocks.getSession.mockResolvedValue(customer("b"));
+      await expect(requireCustomerForView(binding)).rejects.toThrow("VIEW_SESSION_MISMATCH");
+    });
+
+    it("a page of an earlier session of the same customer cannot write", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      mocks.getSession.mockResolvedValue({ ...customer("a"), session: { id: "session-a-renewed", token: "t", userId: "user-a" } });
+      await expect(requireCustomerForView(binding)).rejects.toThrow("VIEW_SESSION_MISMATCH");
+    });
+
+    it.each([undefined, null, "", "x.y", 42, {}])("rejects a missing or malformed binding %s", async (binding) => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      await expect(requireCustomerForView(binding)).rejects.toThrow("VIEW_SESSION_MISMATCH");
+    });
+
+    it("rejects a forged binding (one character changed)", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      const forged = binding!.slice(0, -1) + (binding!.endsWith("A") ? "B" : "A");
+      await expect(requireCustomerForView(forged)).rejects.toThrow("VIEW_SESSION_MISMATCH");
+    });
+
+    it("guest, unverified email and an unreadable session are refused before any binding check", async () => {
+      mocks.getSession.mockResolvedValue(null);
+      await expect(requireCustomerForView("x")).rejects.toThrow("UNAUTHORIZED");
+      mocks.getSession.mockResolvedValue(customer("a", false));
+      const { binding } = await getAccountView();
+      await expect(requireCustomerForView(binding)).rejects.toThrow("EMAIL_NOT_VERIFIED");
+      const logger = vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.getSession.mockImplementation(async () => {
+        throw new Error("db down");
+      });
+      await expect(requireCustomerForView(binding)).rejects.toThrow("SESSION_UNAVAILABLE");
+      logger.mockRestore();
+    });
+
+    it("identity and binding come from one session read", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      mocks.getSession.mockClear();
+      await requireCustomerForView(binding);
+      expect(mocks.getSession).toHaveBeenCalledTimes(1);
+    });
   });
 });

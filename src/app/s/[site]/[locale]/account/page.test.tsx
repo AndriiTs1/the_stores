@@ -18,6 +18,10 @@ vi.mock("@/lib/tenant", () => ({
   languageAlternates: async () => ({}),
 }));
 
+vi.mock("@/lib/account-panel-state", () => ({
+  getAccountView: async () => ({ state: "AUTHORIZED", binding: "page-binding" }),
+}));
+
 vi.mock("@/lib/delivery-market", () => ({
   getDeliveryMarket: mocks.getDeliveryMarket,
 }));
@@ -46,14 +50,17 @@ vi.mock("@/components/account-details-form", () => ({
   AccountDetailsForm: ({
     canSave,
     initialValues,
+    viewBinding,
   }: {
     canSave: boolean;
     initialValues: { firstName: string };
+    viewBinding: string | null;
   }) =>
     React.createElement("div", {
       "data-testid": "account-details",
       "data-can-save": String(canSave),
       "data-first-name": initialValues.firstName,
+      "data-view-binding": viewBinding,
     }),
 }));
 
@@ -303,6 +310,9 @@ describe.each(locales)(
       );
       expect(markup).toContain(
         'data-first-name="SyntheticCustomer"',
+      );
+      expect(markup).toContain(
+        'data-view-binding="page-binding"',
       );
       expect(markup).not.toContain(
         'data-testid="sign-in"',

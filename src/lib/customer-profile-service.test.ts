@@ -7,7 +7,7 @@ import {
 } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireCustomerAccess: vi.fn(),
+  requireCustomerForView: vi.fn(),
   transaction: vi.fn(),
   queryRaw: vi.fn(),
   profileUpsert: vi.fn(),
@@ -18,8 +18,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/customer-authorization", () => ({
-  requireCustomerAccess: mocks.requireCustomerAccess,
+vi.mock("@/lib/account-panel-state", () => ({
+  requireCustomerForView: mocks.requireCustomerForView,
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -31,10 +31,11 @@ vi.mock("@/lib/db", () => ({
 import { saveCustomerProfile } from "./customer-profile-service";
 
 const identity = {
-  allowed: true,
   userId: "user-1",
   email: "customer@example.com",
 };
+
+const BINDING = "page-binding";
 
 const values = {
   firstName: "Test",
@@ -64,7 +65,7 @@ const tx = {
 beforeEach(() => {
   vi.resetAllMocks();
 
-  mocks.requireCustomerAccess.mockResolvedValue(identity);
+  mocks.requireCustomerForView.mockResolvedValue(identity);
 
   mocks.transaction.mockImplementation(
     async (callback) => callback(tx),
@@ -85,23 +86,53 @@ beforeEach(() => {
 });
 
 describe("Customer profile persistence", () => {
+  it("passes the page binding to the session check and writes for the identity it returns", async () => {
+    await saveCustomerProfile(values, BINDING);
+
+    expect(mocks.requireCustomerForView)
+      .toHaveBeenCalledExactlyOnceWith(BINDING);
+    expect(mocks.profileUpsert.mock.calls[0][0].where)
+      .toEqual({ userId: "user-1" });
+  });
+
+  it.each([
+    "VIEW_SESSION_MISMATCH",
+    "SESSION_UNAVAILABLE",
+  ])("rejects %s before database access", async (code) => {
+    mocks.requireCustomerForView.mockRejectedValue(new Error(code));
+
+    await expect(saveCustomerProfile(values, "stale-binding"))
+      .rejects.toThrow(code);
+
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.profileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("checks the session before parsing: an invalid payload with a stale binding never writes", async () => {
+    mocks.requireCustomerForView.mockRejectedValue(new Error("VIEW_SESSION_MISMATCH"));
+
+    await expect(saveCustomerProfile({ junk: true }, undefined))
+      .rejects.toThrow("VIEW_SESSION_MISMATCH");
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("rejects anonymous requests before database access", async () => {
-    mocks.requireCustomerAccess.mockRejectedValue(
+    mocks.requireCustomerForView.mockRejectedValue(
       new Error("UNAUTHORIZED"),
     );
 
-    await expect(saveCustomerProfile(values))
+    await expect(saveCustomerProfile(values, BINDING))
       .rejects.toThrow("UNAUTHORIZED");
 
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects unverified accounts before database access", async () => {
-    mocks.requireCustomerAccess.mockRejectedValue(
+    mocks.requireCustomerForView.mockRejectedValue(
       new Error("EMAIL_NOT_VERIFIED"),
     );
 
-    await expect(saveCustomerProfile(values))
+    await expect(saveCustomerProfile(values, BINDING))
       .rejects.toThrow("EMAIL_NOT_VERIFIED");
 
     expect(mocks.transaction).not.toHaveBeenCalled();
@@ -111,7 +142,7 @@ describe("Customer profile persistence", () => {
     await expect(saveCustomerProfile({
       ...values,
       firstName: "",
-    })).resolves.toEqual({
+    }, BINDING)).resolves.toEqual({
       ok: false,
       code: "VALIDATION_ERROR",
     });
@@ -123,7 +154,7 @@ describe("Customer profile persistence", () => {
     await expect(saveCustomerProfile({
       ...values,
       email: "other@example.com",
-    })).resolves.toEqual({
+    }, BINDING)).resolves.toEqual({
       ok: false,
       code: "EMAIL_CHANGE_NOT_ALLOWED",
     });
@@ -132,7 +163,7 @@ describe("Customer profile persistence", () => {
   });
 
   it("creates a profile for the authenticated user", async () => {
-    await expect(saveCustomerProfile(values))
+    await expect(saveCustomerProfile(values, BINDING))
       .resolves.toEqual({ ok: true });
 
     expect(mocks.profileUpsert).toHaveBeenCalledWith({
@@ -164,7 +195,7 @@ describe("Customer profile persistence", () => {
       userId: "attacker-target",
       profileId: "foreign-profile",
       id: "foreign-address",
-    })).resolves.toEqual({ ok: true });
+    }, BINDING)).resolves.toEqual({ ok: true });
 
     expect(mocks.profileUpsert.mock.calls[0][0].where)
       .toEqual({ userId: "user-1" });
@@ -174,7 +205,7 @@ describe("Customer profile persistence", () => {
   });
 
   it("creates a default address when none exists", async () => {
-    await saveCustomerProfile(values);
+    await saveCustomerProfile(values, BINDING);
 
     expect(mocks.addressCreate).toHaveBeenCalledWith({
       data: {
@@ -196,7 +227,7 @@ describe("Customer profile persistence", () => {
       id: "address-existing",
     });
 
-    await saveCustomerProfile(values);
+    await saveCustomerProfile(values, BINDING);
 
     expect(mocks.addressUpdate).toHaveBeenCalledWith({
       where: {
@@ -216,7 +247,7 @@ describe("Customer profile persistence", () => {
   });
 
   it("only searches for the current profile default address", async () => {
-    await saveCustomerProfile(values);
+    await saveCustomerProfile(values, BINDING);
 
     expect(mocks.addressFindFirst).toHaveBeenCalledWith({
       where: {
@@ -230,7 +261,7 @@ describe("Customer profile persistence", () => {
   });
 
   it("uses a single transaction for persistence", async () => {
-    await saveCustomerProfile(values);
+    await saveCustomerProfile(values, BINDING);
 
     expect(mocks.transaction).toHaveBeenCalledTimes(1);
     expect(mocks.profileUpsert).toHaveBeenCalledTimes(1);
@@ -238,7 +269,7 @@ describe("Customer profile persistence", () => {
   });
 
   it("requests a parameterized owner lock before writes", async () => {
-    await saveCustomerProfile(values);
+    await saveCustomerProfile(values, BINDING);
 
     expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
 
@@ -256,7 +287,7 @@ describe("Customer profile persistence", () => {
       new Error("LOCK_FAILED"),
     );
 
-    await expect(saveCustomerProfile(values))
+    await expect(saveCustomerProfile(values, BINDING))
       .rejects.toThrow("LOCK_FAILED");
 
     expect(mocks.profileUpsert).not.toHaveBeenCalled();
@@ -269,7 +300,7 @@ describe("Customer profile persistence", () => {
       new Error("ADDRESS_WRITE_FAILED"),
     );
 
-    await expect(saveCustomerProfile(values))
+    await expect(saveCustomerProfile(values, BINDING))
       .rejects.toThrow("ADDRESS_WRITE_FAILED");
   });
 
@@ -279,7 +310,7 @@ describe("Customer profile persistence", () => {
       country: "IT",
       city: "Como",
       zip: "22100",
-    })).resolves.toEqual({ ok: true });
+    }, BINDING)).resolves.toEqual({ ok: true });
 
     expect(mocks.addressCreate.mock.calls[0][0].data)
       .toMatchObject({
