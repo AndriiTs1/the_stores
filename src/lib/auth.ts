@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { authThrottlePlugin } from "./auth-throttle-plugin";
+import { signOutRevocation } from "./auth-sign-out-hook";
 import {
   assertDatabaseOperation,
   localDatabaseEnvironment,
@@ -35,5 +36,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
+  },
+  // Sign-out answers 200 only once the session is confirmed gone (auth-sign-out-hook.ts).
+  hooks: {
+    before: signOutRevocation,
   },
 });
