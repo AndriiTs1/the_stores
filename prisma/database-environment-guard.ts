@@ -97,6 +97,18 @@ export function databaseOperationRefusal(
     return "PRODUCTION_RUNTIME_FORBIDDEN";
   }
 
+  return databaseTargetRefusal(env, expected);
+}
+
+/**
+ * Whether DATABASE_URL and the marker point at exactly the expected guarded database (host, name, TLS, no
+ * overrides). The runtime checks above are the caller's: databaseOperationRefusal for local operations, the local
+ * production preview (src/lib/auth-origins.ts) for its own.
+ */
+export function databaseTargetRefusal(
+  env: Environment,
+  expected: GuardedDatabaseEnvironment,
+): string | null {
   const marker = env[DATABASE_TARGET_VARIABLE];
 
   if (expected === CUSTOMER_AUTH_TEST) {

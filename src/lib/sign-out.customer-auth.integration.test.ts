@@ -99,7 +99,8 @@ describe.runIf(RUN)("Stage 3.8c: sign-out on customer-auth-test", () => {
   beforeAll(async () => {
     for (let i = 0; i < 90; i++) {
       try {
-        if ((await fetch(`${BASE}/api/auth/ok`)).ok) break;
+        // A page, not /api/auth/ok: auth endpoints write rate-limit rows before the fixture's baseline.
+        if ((await fetch(`${BASE}/s/server-probe/de`)).status === 404) break;
       } catch {
         // Server still starting.
       }

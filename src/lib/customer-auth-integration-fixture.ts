@@ -104,7 +104,7 @@ export async function createCustomerAuthIntegrationFixture() {
       });
       await tx.inventoryLevel.create({ data: { variantId: ids.variant, locationId: ids.location, quantity: 5 } });
       await tx.storeMembership.create({ data: { userId: staff.id, storeId: store.id, role: "STAFF" } });
-    });
+    }, TRANSACTION);
   } catch (error) {
     await cleanup();
     throw error;
@@ -114,6 +114,9 @@ export async function createCustomerAuthIntegrationFixture() {
 }
 
 const ROLES = ["customer-a", "customer-b", "staff"] as const;
+
+/** The test database may be waking up (Neon autosuspend): wait for a connection instead of failing the cleanup. */
+const TRANSACTION = { maxWait: 30_000, timeout: 60_000 };
 
 /**
  * Removal of one run's records, identified exactly: users by their run e-mails (and ids found under them), the
@@ -163,7 +166,7 @@ export async function runRemoval(run: string, rateLimitBefore: ReadonlySet<strin
       await tx.user.deleteMany({ where: { email: { in: emails } } });
       await tx.authThrottle.deleteMany({ where: { key: { in: throttleKeys } } });
       await tx.rateLimit.deleteMany({ where: { id: { notIn: before } } });
-    });
+    }, TRANSACTION);
   }
 
   /** What is left of this run (all zero after removal). */
