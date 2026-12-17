@@ -6,7 +6,7 @@ export function AccountWorkspace({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center px-8 py-8">
+    <div className="flex min-w-0 flex-col justify-center px-0 py-4 md:px-8 md:py-8">
       <div className="mx-auto w-full min-w-0 max-w-[840px]">
         {children}
       </div>

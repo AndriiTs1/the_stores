@@ -2,7 +2,8 @@
 
 import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import * as Popover from "@radix-ui/react-popover";
 import { LANGUAGE_NAMES } from "@/lib/i18n";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, switchLocaleHref } from "@/lib/locale-path";
 import { readHash, subscribeHash } from "@/lib/url-hash";
@@ -119,5 +120,125 @@ function LanguageButtonRow({
         </Link>
       ))}
     </div>
+  );
+}
+
+
+/** Compact tablet language navigation using the existing locale links. */
+export function LanguageDropdown({
+  locales,
+  current,
+  base,
+  label,
+}: {
+  locales: string[];
+  current: string;
+  base: string;
+  label: string;
+}) {
+  const hrefFor = useLocaleHref(base);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const tablet = window.matchMedia(
+      "(48rem <= width < 64rem)"
+    );
+
+    const closeOutsideTablet = () => {
+      if (!tablet.matches) setOpen(false);
+    };
+
+    closeOutsideTablet();
+    tablet.addEventListener("change", closeOutsideTablet);
+
+    return () => {
+      tablet.removeEventListener("change", closeOutsideTablet);
+    };
+  }, []);
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen} modal={false}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          translate="no"
+          aria-label={`${label}: ${LANGUAGE_NAMES[current] ?? current}`}
+          className="inline-flex h-11 w-[72px] shrink-0 items-center justify-center gap-2 rounded-md text-sm font-bold uppercase text-accent hover:bg-surface"
+        >
+          <span>{current}</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className={`size-4 text-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          >
+            <path
+              d="M4 6l4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </Popover.Trigger>
+
+      <Popover.Portal>
+        <Popover.Content
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          aria-label={label}
+          className="z-50 w-48 rounded-lg border border-line bg-background p-1 shadow-lg"
+        >
+          <nav aria-label={label} translate="no">
+            {locales.map((locale) => (
+              <Link
+                key={locale}
+                href={hrefFor(locale)}
+                hrefLang={locale}
+                lang={locale}
+                scroll={false}
+                aria-current={locale === current ? "true" : undefined}
+                onNavigate={() => {
+                  remember(locale);
+                  setOpen(false);
+                }}
+                className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm no-underline hover:bg-surface hover:no-underline ${
+                  locale === current
+                    ? "bg-surface font-semibold"
+                    : "text-foreground"
+                }`}
+              >
+                <span className={`w-6 uppercase ${
+                  locale === current ? "text-accent" : "text-meta"
+                }`}>
+                  {locale}
+                </span>
+                <span className="flex-1">
+                  {LANGUAGE_NAMES[locale] ?? locale}
+                </span>
+                {locale === current && (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    className="size-4 text-accent"
+                  >
+                    <path
+                      d="M3.5 8.5l3 3 6-7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </Link>
+            ))}
+          </nav>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

@@ -1,5 +1,6 @@
 import { AccountEntryWorkspace } from "@/components/account-entry-workspace";
 import { AccountEntrySwitcher } from "@/components/account-entry-switcher";
+import { isRegistrationPreviewAvailable } from "@/lib/registration-preview";
 
 const entryCopy = {
   de: {
@@ -42,29 +43,32 @@ type EntryLocale = keyof typeof entryCopy;
  * Registration is not connected yet (decision D4): its preview exists only in local development, the same guard
  * as the development-only parts of src/lib/auth.ts. Hosted previews and production show sign-in alone.
  */
-const registrationPreview =
-  process.env.NODE_ENV === "development" &&
-  !process.env.VERCEL &&
-  !process.env.VERCEL_ENV;
+const registrationPreview = isRegistrationPreviewAvailable();
 
 export function AccountEntryScreen({
   locale,
   returnTo,
-  base,
+  initialMode = "login",
 }: {
   locale: EntryLocale;
   returnTo: string;
   base: string;
+  initialMode?: "login" | "register";
 }) {
   const copy = entryCopy[locale];
+  const safeMode =
+    registrationPreview && initialMode === "register"
+      ? "register"
+      : "login";
 
   return (
     <AccountEntryWorkspace>
       <section aria-labelledby="account-entry-title">
         <AccountEntrySwitcher
+          key={safeMode}
+          initialMode={safeMode}
           locale={locale}
           returnTo={returnTo}
-          base={base}
           heading={
             <h1
               id="account-entry-title"

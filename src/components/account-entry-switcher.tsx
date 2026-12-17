@@ -78,20 +78,23 @@ function stacked(active: boolean) {
 export function AccountEntrySwitcher({
   locale,
   returnTo,
-  base,
   heading,
   subtitles,
   registrationAvailable,
+  initialMode = "login",
 }: {
   locale: Locale;
   returnTo: string;
-  base: string;
   heading: ReactNode;
   subtitles: Record<Mode, string>;
   /** Registration is not connected yet: it is shown only in guarded local development (decision D4). */
   registrationAvailable: boolean;
+  initialMode?: Mode;
 }) {
-  const [mode, setMode] = useState<Mode>("login");
+  const [selectedMode, setMode] = useState<Mode>(
+    registrationAvailable ? initialMode : "login",
+  );
+  const mode = registrationAvailable ? selectedMode : "login";
   const t = copy[locale];
   const id = useId();
   const tabs = useRef<Record<Mode, HTMLButtonElement | null>>({ login: null, register: null });
@@ -221,10 +224,7 @@ export function AccountEntrySwitcher({
             <div className={CARD}>
               <AccountRegistrationForm
                 locale={locale}
-                legalUrls={{
-                  terms: `${base}/${locale}/info/agb`,
-                  privacy: `${base}/${locale}/info/datenschutz`,
-                }}
+
               />
             </div>
           </section>

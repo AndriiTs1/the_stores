@@ -159,3 +159,62 @@ h2 {
   @apply mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-10;
 }
 
+
+
+/* THE STORES mobile header */
+@media (width < 48rem) {
+  [data-tablet-header="true"] > [data-header-slot="logo"] > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 20px;
+  }
+
+  [data-tablet-header="true"] form[role="search"] input {
+    height: 44px;
+    padding-right: 52px;
+  }
+
+  [data-tablet-header="true"] form[role="search"] button {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+}
+
+/* THE STORES tablet header */
+@media (48rem <= width < 64rem) {
+  [data-tablet-header="true"] > [data-header-slot="logo"] > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 22px;
+  }
+
+  [data-tablet-header="true"] a[href$="/sell"] {
+    height: 44px;
+    min-width: 44px;
+    padding-inline: 14px;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  [data-tablet-header="true"] form[role="search"] input {
+    height: 44px;
+    padding-right: 52px;
+  }
+
+  [data-tablet-header="true"] form[role="search"] button {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+
+  [data-tablet-header="true"] > [data-header-slot="navigation"] > nav > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+  }
+}

@@ -87,11 +87,11 @@ export function ProductCard({
           />
           <CardSizes sizes={card.sizes} soldOut={card.soldOut} oneOfAKind={!!card.preloved} labels={labels} />
           <p className="mt-auto pt-0.5 tabular-nums">
-            <span className={`font-semibold ${card.compareAt ? "text-accent" : ""}`}>
+            <span className={`text-[15px] md:text-sm font-semibold ${card.compareAt ? "text-accent" : ""}`}>
               {formatMoney(card.price, locale, currency)}
             </span>
             {card.compareAt && (
-              <span className="ml-2 text-xs text-meta line-through">
+              <span className="ml-2 text-[13px] md:text-xs text-meta line-through">
                 {formatMoney(card.compareAt, locale, currency)}
               </span>
             )}
@@ -124,7 +124,7 @@ function CardSizes({
   oneOfAKind: boolean;
   labels: { sizes: string; soldOut: string; onlyLeft: string; oneSize: string; oneOfAKind: string };
 }) {
-  const className = "overflow-hidden whitespace-nowrap text-xs text-meta";
+  const className = "overflow-hidden whitespace-nowrap text-[13px] md:text-xs text-meta";
   if (soldOut) return <p className={className}>{labels.soldOut}</p>;
   const available = sizes.length ? sizes.filter((s) => !s.soldOut).map((s) => s.label) : [labels.oneSize];
   if (available.length === 0) return <p className={className}>{labels.soldOut}</p>;
