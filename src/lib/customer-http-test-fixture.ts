@@ -3,6 +3,7 @@ import {
 } from "./auth-http-test-fixture";
 import {
   assertDatabaseOperation,
+  localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 
 const SYNTHETIC_USER_ID =
@@ -26,7 +27,7 @@ export async function createCustomerHttpTestFixture() {
   const fixture = await createAuthHttpTestFixture();
 
   try {
-    assertDatabaseOperation(process.env, "development");
+    assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 
     const { userId, email } = fixture;
 

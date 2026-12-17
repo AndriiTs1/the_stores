@@ -4,6 +4,7 @@ import {
 import type { StoreRole } from "./store-role-policy";
 import {
   assertDatabaseOperation,
+  localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 
 export async function createAdminHttpTestFixture(
@@ -26,7 +27,7 @@ export async function createAdminHttpTestFixture(
   const fixture = await createAuthHttpTestFixture();
 
   try {
-    assertDatabaseOperation(process.env, "development");
+    assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 
     const store = await fixture.db.store.findUniqueOrThrow({
       where: { slug: "demo" },

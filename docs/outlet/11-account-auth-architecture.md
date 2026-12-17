@@ -706,3 +706,107 @@ Work one step at a time with independent acceptance.
 
 Desktop authentication design and security boundaries
 remain governed by the preceding approved sections.
+
+---
+
+## AUTH-01 — Customer-auth development environment
+
+Date: 2026-12-17.
+Branch: feature/customer-auth (from main 310631d), worktree
+/Users/andrei/Desktop/the_stores_mobile_release.
+feature/outlet-foundation and its working folder are unchanged.
+
+Status: AUTH-01a/01b PASS (owner). AUTH-01c: implemented,
+awaiting owner acceptance. No migration applied.
+
+### Database
+
+- Separate Neon project the-stores-customer-auth-test
+  (damp-recipe-35263612), Free plan, Frankfurt, PostgreSQL 18.
+- Endpoint ep-plain-firefly-bh2d5gln, database neondb, role
+  neondb_owner, direct connection (no pooler).
+- Created empty by the owner; no data or schema copied from
+  any other database.
+- Read-only inspection (AUTH-01c): PostgreSQL 18.7, only the
+  public schema, no user tables, views, sequences, types or
+  functions, no _prisma_migrations, extension plpgsql only.
+- Synthetic test data only (example.invalid), removed by the
+  tests that create it.
+
+### Connection
+
+- Single source: .env.customer-auth.local in the worktree
+  (owner-created, mode 600, git-ignored) with exactly
+  THE_STORES_DATABASE_TARGET=customer-auth-test and DATABASE_URL.
+- Every command runs through the wrapper:
+
+      npm run with-customer-auth-env -- <command> [args]
+
+- The wrapper (scripts/with-customer-auth-env.mts,
+  prisma/customer-auth-env.ts) refuses a missing file, a file
+  readable by others, extra or missing variables, a wrong
+  marker, any database connection variable already set in the
+  shell (DATABASE_URL, DIRECT_URL, POSTGRES_*, PG*, NEON_*) and
+  any host other than the approved endpoint. It prints refusal
+  codes only, never the connection string.
+- The command starts with DATABASE_URL already set, so .env and
+  .env.local cannot replace it. Verified for dotenv, @next/env
+  (development and test), prisma.config.ts and Vitest; without
+  the wrapper all of them fall back to the OUTLET DEV database
+  in .env.
+- Playwright loads no environment itself; the DEV customer
+  bridge uses @next/env and is covered by the same check.
+- A customer-auth dev server must use its own port; port 3000
+  serves the OUTLET DEV database.
+
+### Database guard
+
+- prisma/database-environment-guard.ts: environment
+  customer-auth-test with its own host.
+- Allowed only with the marker and the approved host, TLS
+  verify-full, channel_binding=require, database neondb and no
+  pooler.
+- Refused: Production (PRODUCTION_DATABASE_FORBIDDEN), OUTLET
+  DEV, TEST, Preview and unknown endpoints
+  (DATABASE_ENVIRONMENT_MISMATCH), missing marker
+  (DATABASE_TARGET_MARKER_REQUIRED). The marker also blocks
+  development and test operations
+  (DATABASE_TARGET_MARKER_MISMATCH).
+- auth.ts, the HTTP test fixtures, the Playwright customer
+  bridge and the guarded Prisma command choose the target with
+  localDatabaseEnvironment(): development unless the marker is
+  set. Behaviour without the marker is unchanged.
+- Guarded Prisma command: only deploy is allowed for
+  customer-auth-test (no migrate dev, no studio). Seed and
+  demo updates remain development-only.
+
+### Verification (AUTH-01c)
+
+| Check | Result |
+|---|---|
+| Guard and wrapper unit tests | 75/75 PASS |
+| Full unit suite | 1895 PASS, 32 SKIP, 0 FAIL |
+| TypeScript, ESLint, prisma validate, git diff --check | PASS |
+| Wrapper: precedence probes (5 loaders, Vitest) | PASS |
+| Wrapper: conflicting shell variables, no command | refused |
+| Read-only database inspection | PASS |
+
+### Migration strategy
+
+- AUTH migrations are created only against customer-auth-test
+  (migrate dev --create-only after approval), with timestamps
+  after 20261217084517, touching only identity tables.
+- Applied migration.sql files are never changed; no migrate
+  reset or migrate dev against shared databases.
+- Before the AUTH release, verify on two empty branches of the
+  test project that 15 → AUTH → OUTLET 16/17 and
+  15 → OUTLET 16/17 → AUTH give the same catalog snapshot,
+  complete history with matching checksums and no drift.
+- Integration by merges only: feature/customer-auth → main,
+  then main → feature/outlet-foundation.
+
+### Next step
+
+Owner approval to apply the 15 base migrations to
+customer-auth-test with the guarded deploy command, then
+Stage 3.8 (sign-out).

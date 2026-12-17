@@ -13,13 +13,29 @@ export const DATABASE_HOSTS = {
     "ep-sparkling-base-b9p17gkx.c-7.eu-central-1.aws.neon.tech",
   production:
     "ep-dark-wave-b91zh7l8.c-7.eu-central-1.aws.neon.tech",
+  // Separate Neon project the-stores-customer-auth-test (damp-recipe-35263612): synthetic customer-auth data only.
+  "customer-auth-test":
+    "ep-plain-firefly-bh2d5gln.c-10.eu-central-1.aws.neon.tech",
 } as const;
+
+/**
+ * The customer-auth test database is chosen explicitly, never by fallback: the marker must be set
+ * (scripts/with-customer-auth-env.mts sets it together with that database's URL) and the host must match.
+ */
+export const DATABASE_TARGET_VARIABLE = "THE_STORES_DATABASE_TARGET";
+export const CUSTOMER_AUTH_TEST = "customer-auth-test";
+
+export type GuardedDatabaseEnvironment =
+  | "development"
+  | "test"
+  | typeof CUSTOMER_AUTH_TEST;
 
 export type DatabaseEnvironment =
   | "development"
   | "test"
   | "preview"
   | "production"
+  | typeof CUSTOMER_AUTH_TEST
   | "unknown";
 
 type Environment = Record<string, string | undefined>;
@@ -55,13 +71,23 @@ export function classifyDatabase(
   if (host === DATABASE_HOSTS.development) return "development";
 
   if (host === DATABASE_HOSTS.test) return "test";
+  if (host === DATABASE_HOSTS[CUSTOMER_AUTH_TEST]) return CUSTOMER_AUTH_TEST;
 
   return "unknown";
 }
 
+/** The database a local operation must target: the customer-auth test database with the marker, else development. */
+export function localDatabaseEnvironment(
+  env: Environment,
+): "development" | typeof CUSTOMER_AUTH_TEST {
+  return env[DATABASE_TARGET_VARIABLE] === CUSTOMER_AUTH_TEST
+    ? CUSTOMER_AUTH_TEST
+    : "development";
+}
+
 export function databaseOperationRefusal(
   env: Environment,
-  expected: "development" | "test",
+  expected: GuardedDatabaseEnvironment,
 ): string | null {
   if (env.VERCEL_ENV) {
     return "HOSTED_DATABASE_OPERATION_FORBIDDEN";
@@ -69,6 +95,17 @@ export function databaseOperationRefusal(
 
   if (env.NODE_ENV === "production") {
     return "PRODUCTION_RUNTIME_FORBIDDEN";
+  }
+
+  const marker = env[DATABASE_TARGET_VARIABLE];
+
+  if (expected === CUSTOMER_AUTH_TEST) {
+    if (marker !== CUSTOMER_AUTH_TEST) {
+      return "DATABASE_TARGET_MARKER_REQUIRED";
+    }
+  } else if (marker) {
+    // A customer-auth run never reaches the development or test databases.
+    return "DATABASE_TARGET_MARKER_MISMATCH";
   }
 
   const raw = env.DATABASE_URL;
@@ -123,12 +160,18 @@ export function databaseOperationRefusal(
     return "DATABASE_CHANNEL_BINDING_INVALID";
   }
 
+  if (expected === CUSTOMER_AUTH_TEST) {
+    // Direct connection with channel binding only (no pgbouncer: session locks, AR-OUT-2.4-1).
+    if (binding.length !== 1) return "DATABASE_CHANNEL_BINDING_INVALID";
+    if (url.hostname.toLowerCase().includes("-pooler.")) return "DATABASE_POOLER_FORBIDDEN";
+  }
+
   return null;
 }
 
 export function assertDatabaseOperation(
   env: Environment,
-  expected: "development" | "test",
+  expected: GuardedDatabaseEnvironment,
 ): void {
   const refusal = databaseOperationRefusal(env, expected);
 

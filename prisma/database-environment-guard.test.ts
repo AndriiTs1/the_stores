@@ -4,6 +4,7 @@ import {
   assertDatabaseOperation,
   classifyDatabase,
   databaseOperationRefusal,
+  localDatabaseEnvironment,
   normalizeDatabaseHost,
 } from "./database-environment-guard";
 
@@ -220,5 +221,84 @@ describe("strict database connection parameters", () => {
     }, "development")).toBe(
       "DATABASE_CHANNEL_BINDING_INVALID",
     );
+  });
+});
+
+describe("customer-auth test database", () => {
+  const AUTH_HOST = DATABASE_HOSTS["customer-auth-test"];
+  const authUrl = (host: string = AUTH_HOST) =>
+    `postgresql://user:fake-secret@${host}/neondb?sslmode=verify-full&channel_binding=require`;
+  const marker = { THE_STORES_DATABASE_TARGET: "customer-auth-test" };
+
+  it("is classified as its own environment", () => {
+    expect(classifyDatabase(authUrl())).toBe("customer-auth-test");
+  });
+
+  it("allows the approved host with the marker", () => {
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: authUrl() }, "customer-auth-test")).toBeNull();
+  });
+
+  it("requires the marker", () => {
+    expect(databaseOperationRefusal({ DATABASE_URL: authUrl() }, "customer-auth-test"))
+      .toBe("DATABASE_TARGET_MARKER_REQUIRED");
+    expect(databaseOperationRefusal(
+      { THE_STORES_DATABASE_TARGET: "development", DATABASE_URL: authUrl() }, "customer-auth-test",
+    )).toBe("DATABASE_TARGET_MARKER_REQUIRED");
+  });
+
+  it("refuses production explicitly", () => {
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: authUrl(DATABASE_HOSTS.production) }, "customer-auth-test",
+    )).toBe("PRODUCTION_DATABASE_FORBIDDEN");
+  });
+
+  it.each(["development", "test", "preview"] as const)("refuses the %s database", (name) => {
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: authUrl(DATABASE_HOSTS[name]) }, "customer-auth-test",
+    )).toBe("DATABASE_ENVIRONMENT_MISMATCH");
+  });
+
+  it("refuses an unknown endpoint", () => {
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: authUrl("ep-plain-firefly-bh2d5gln.c-10.eu-central-1.aws.neon.tech.evil.com") },
+      "customer-auth-test",
+    )).toBe("DATABASE_ENVIRONMENT_MISMATCH");
+  });
+
+  it("refuses the pooled endpoint and missing channel binding", () => {
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: authUrl(AUTH_HOST.replace(".c-10.", "-pooler.c-10.")) }, "customer-auth-test",
+    )).toBe("DATABASE_POOLER_FORBIDDEN");
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: `postgresql://u:p@${AUTH_HOST}/neondb?sslmode=verify-full` }, "customer-auth-test",
+    )).toBe("DATABASE_CHANNEL_BINDING_INVALID");
+  });
+
+  it("keeps the shared checks: TLS, database name, hosted and production runtime", () => {
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: `postgresql://u:p@${AUTH_HOST}/neondb?sslmode=require&channel_binding=require` },
+      "customer-auth-test",
+    )).toBe("DATABASE_TLS_REQUIRED");
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: authUrl().replace("/neondb", "/other") }, "customer-auth-test",
+    )).toBe("DATABASE_NAME_MISMATCH");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: authUrl(), VERCEL_ENV: "preview" }, "customer-auth-test"))
+      .toBe("HOSTED_DATABASE_OPERATION_FORBIDDEN");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: authUrl(), NODE_ENV: "production" }, "customer-auth-test"))
+      .toBe("PRODUCTION_RUNTIME_FORBIDDEN");
+  });
+
+  it("is never reachable as development or test, and the marker blocks those", () => {
+    expect(databaseOperationRefusal({ DATABASE_URL: authUrl() }, "development")).toBe("DATABASE_ENVIRONMENT_MISMATCH");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: dev }, "development"))
+      .toBe("DATABASE_TARGET_MARKER_MISMATCH");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: test }, "test"))
+      .toBe("DATABASE_TARGET_MARKER_MISMATCH");
+  });
+
+  it("selects the local target only by the marker", () => {
+    expect(localDatabaseEnvironment({})).toBe("development");
+    expect(localDatabaseEnvironment({ THE_STORES_DATABASE_TARGET: "other" })).toBe("development");
+    expect(localDatabaseEnvironment(marker)).toBe("customer-auth-test");
   });
 });

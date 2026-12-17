@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { authThrottlePlugin } from "./auth-throttle-plugin";
 import {
   assertDatabaseOperation,
+  localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -14,7 +15,7 @@ const localDevelopment =
   !process.env.VERCEL_ENV;
 
 if (localDevelopment) {
-  assertDatabaseOperation(process.env, "development");
+  assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 }
 
 export const auth = betterAuth({

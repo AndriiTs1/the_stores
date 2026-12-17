@@ -12,7 +12,10 @@ vi.mock("./auth-http-test-fixture", () => ({
   createAuthHttpTestFixture: mocks.createFixture,
 }));
 
-vi.mock("../../prisma/database-environment-guard", () => ({
+vi.mock("../../prisma/database-environment-guard", async (importOriginal) => ({
+  ...await importOriginal<
+    typeof import("../../prisma/database-environment-guard")
+  >(),
   assertDatabaseOperation: mocks.assertDatabaseOperation,
 }));
 
