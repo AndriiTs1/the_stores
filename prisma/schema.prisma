@@ -561,3 +561,60 @@ model AuthThrottle {
 
   @@index([expiresAt])
 }
+
+// Critical operation audit history (docs/outlet/03-data-model.md §04 AuditLog, ROAD-FOUND-13).
+enum AuditAction {
+  STORE_STATUS_CHANGE
+  STORE_KIND_CHANGE
+}
+
+enum AuditOutcome {
+  SUCCEEDED
+  DENIED
+  FAILED
+}
+
+enum AuditActorType {
+  USER
+  SYSTEM
+}
+
+/**
+ * The context of the attempt. On a DENIED event it names where access was sought, not a confirmed right.
+ */
+enum AuditActorScope {
+  PLATFORM
+  STORE
+  SELLER
+  SYSTEM
+}
+
+enum AuditEntityType {
+  STORE
+}
+
+/**
+ * Append-only: triggers refuse UPDATE, DELETE and TRUNCATE, CHECK constraints guard every field (see the
+ * migration). No relations on purpose: the history outlives the store, user and seller it names. Written only
+ * through src/lib/audit-log.ts.
+ */
+model AuditLog {
+  id            String          @id @default(cuid())
+  operationId   String          @unique @db.Uuid // one event per operation; decides an unknown commit
+  createdAt     DateTime        @default(now()) // set to now() by a trigger
+  action        AuditAction
+  outcome       AuditOutcome
+  reasonCode    String?         @db.VarChar(64)
+  actorType     AuditActorType
+  actorScope    AuditActorScope
+  actorUserId   String?         @db.VarChar(64)
+  actorRole     String?         @db.VarChar(16) // role at the time of the operation
+  actorSellerId String?         @db.VarChar(64)
+  storeId       String?         @db.VarChar(64)
+  entityType    AuditEntityType
+  entityId      String          @db.VarChar(64)
+  safeMetadata  Json?
+
+  @@index([storeId, createdAt])
+  @@index([entityType, entityId, createdAt])
+}

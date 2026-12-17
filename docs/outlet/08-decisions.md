@@ -219,6 +219,7 @@ Source: `07-roadmap.md` lines 868–880.
 | OPEN-006 | PROPOSED | Coverage tooling and load environment | 06-quality-standards.md §23 |
 | OPEN-007 | PROPOSED | Commercial tariffs, legal review and partner agreement | 07-roadmap.md §26 |
 | OPEN-008 | PROPOSED | Exact automated onboarding implementation and version mapping | 04-user-experience.md §14; 07-roadmap.md §10 |
+| AR-OUT-2.4-1 | PROPOSED | Direct (non-pooler) database connection for Prisma Migrate commands | 08-decisions.md AR-OUT-2.4-1 |
 
 ## Priority and traceability boundaries
 
@@ -262,3 +263,16 @@ Digital Studio — approved product media direction.
 Implementation status: PLANNED.
 Detailed architecture and commercial validation pending.
 No production deployment or migration authorized.
+
+## Architecture remark — migrations through the pooler
+
+**AR-OUT-2.4-1 — PROPOSED (not implemented)**
+
+Context: OUT-2.4. On 2026-12-17 `npm run db:deploy` applied `20261217084517_audit_log` to DEV through `DATABASE_URL`, which points to the Neon pooler (`-pooler.`, pgbouncer in transaction mode). Prisma Migrate takes a session-level advisory lock (`pg_advisory_lock(72707369)`). After the command finished, the lock stayed on a pgbouncer server connection (pid 676).
+Cause: probable, not proven. The likely cause is that the session-level lock was taken through the pooler, so its release did not reach the server connection that holds it, or that connection stayed open with the lock. This has not been reproduced or confirmed.
+Risk: the next `migrate deploy` or `migrate dev` can land on another server connection, wait for this lock and fail on timeout. If it lands on the same connection, it re-acquires the lock, which hides the problem.
+Decision (proposed): run migration commands over a separate direct connection (host without `-pooler.`, e.g. `DIRECT_URL` in `prisma.config.ts`), classified by the same database environment guard. The application keeps using the pooler.
+Constraint / acceptance: changes ENV, the database environment guard and `prisma.config.ts`, so it needs a separate stage and owner approval before the next migration. Until then, before every migration, check `pg_locks` read-only for advisory key 72707369 and never release it by force without the owner's permission.
+Source: OUT-2.4 reports of 2026-12-17.
+
+Implementation status: NOT IMPLEMENTED.
