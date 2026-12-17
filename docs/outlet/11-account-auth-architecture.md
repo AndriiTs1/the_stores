@@ -716,8 +716,8 @@ Branch: feature/customer-auth (from main 310631d), worktree
 /Users/andrei/Desktop/the_stores_mobile_release.
 feature/outlet-foundation and its working folder are unchanged.
 
-Status: AUTH-01a/01b PASS (owner). AUTH-01c: implemented,
-awaiting owner acceptance. No migration applied.
+Status: AUTH-01a/01b/01c PASS (owner). AUTH-01d: base schema
+applied to customer-auth-test, awaiting owner acceptance.
 
 ### Database
 
@@ -805,8 +805,69 @@ awaiting owner acceptance. No migration applied.
 - Integration by merges only: feature/customer-auth → main,
   then main → feature/outlet-foundation.
 
+### AUTH-01d — worktree fail-closed and base schema
+
+Commit 3719a00 (AUTH-01c), local only, not pushed.
+
+Worktree fail-closed (owner decision, variant A): in the AUTH
+worktree only, DATABASE_URL in .env and .env.local is
+postgresql://customer-auth-wrapper-required.invalid/neondb.
+All other variables are unchanged; the main working folder's
+environment files are unchanged (checksums verified).
+
+Without the wrapper, verified:
+- dotenv, @next/env (development and test), prisma.config.ts
+  and Vitest resolve the unreachable placeholder.
+- Raw Prisma CLI: P1001, host unreachable.
+- Seed, demo update, guarded deploy and migrate, Playwright
+  customer bridge: DATABASE_ENVIRONMENT_MISMATCH.
+- next dev: pages fail (guard refusal, P1001); the OUTLET DEV
+  host is never contacted.
+
+Residual risk: a DATABASE_URL exported explicitly in the shell
+takes precedence over .env and would bypass the placeholder.
+No such variable is set in the shell or zsh profiles. The
+wrapper refuses to run when one is set.
+
+Credentials in the AUTH worktree: STRIPE_* are empty (local
+test payment mode only, no Stripe calls). RESEND_API_KEY is a
+real key with a resend.dev sender; no code sends email yet.
+Email isolation is decided in Stage 2.
+
+Base schema, applied once with
+npm run with-customer-auth-env -- npm run db:deploy:
+
+| Check | Result |
+|---|---|
+| Pre-checks (branch, clean tree, 15 migrations identical to origin/main, endpoint, marker, PostgreSQL 18.7, neondb, direct, empty, no _prisma_migrations) | PASS |
+| Deploy to Production, OUTLET DEV, TEST, Preview hosts with the marker | refused before Prisma |
+| Applied | 15/15, exit 0 |
+| migrate status | up to date |
+| Drift (database vs schema.prisma) | no difference |
+| History | 15 rows, names match, checksums match, none unfinished, rolled back or with logs |
+| Catalog | 27 tables, 27 primary keys, 31 foreign keys, 3 checks, 169 not-null, 66 indexes, 12 enums, 2 functions, 2 triggers |
+| Data | all tables empty except _prisma_migrations (the seller INSERT copies from the empty Store table) |
+| OUTLET objects | none (no AuditLog, no Store status/kind) |
+| Advisory locks, other sessions | 0 |
+| OUTLET folder, Production (dpl_Am1kEDHqJzuJoXTgHsH2QCu7aAKB), main ENV | unchanged |
+
+Status: AUTH-01d PASS (owner, 2026-12-17).
+
+### Standing obligations
+
+- AUTH database work runs only through the protected wrapper
+  (npm run with-customer-auth-env -- <command>). The worktree
+  placeholder is fail-closed, but a DATABASE_URL exported in the
+  shell would bypass it: never export database variables there.
+- Resend must be isolated before any email-sending test: a
+  non-delivering test transport by default, real delivery only
+  with separate approval (Stage 2).
+- AUTH and OUTLET migration compatibility must be verified on
+  empty branches of the test project before the AUTH release
+  (15 → AUTH → OUTLET 16/17 and 15 → OUTLET 16/17 → AUTH:
+  identical catalog, complete history, no drift).
+
 ### Next step
 
-Owner approval to apply the 15 base migrations to
-customer-auth-test with the guarded deploy command, then
-Stage 3.8 (sign-out).
+Stage 3.8 (sign-out): audit and plan, then implementation
+after approval.
