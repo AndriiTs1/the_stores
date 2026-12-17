@@ -6,7 +6,6 @@ import { getCustomerProfile } from "@/lib/customer-profile-read-service";
 import { AccountWorkspace } from "@/components/account-workspace";
 import { AccountDetailsForm } from "@/components/account-details-form";
 import { getDeliveryMarket } from "@/lib/delivery-market";
-import { AccountContent } from "@/components/account-content";
 import { getDict } from "@/lib/i18n";
 import { getBase, getStoreAndLocale, languageAlternates } from "@/lib/tenant";
 
@@ -16,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]
 }
 
 /** The account menu as a page (direct address); on phones the bottom bar opens it as a side panel instead. */
-export default async function AccountPage({ params }: PageProps<"/s/[site]/[locale]/account">) {
+export default async function AccountPage({ params, searchParams }: PageProps<"/s/[site]/[locale]/account">) {
   const { site, locale: rawLocale } = await params;
   const { store, locale } = await getStoreAndLocale(site, rawLocale);
   const base = await getBase();
@@ -32,8 +31,12 @@ export default async function AccountPage({ params }: PageProps<"/s/[site]/[loca
   });
 
   if (!profile.ok && profile.code === "UNAUTHORIZED") {
+    const query = await searchParams;
+    const initialMode = query?.mode === "register" ? "register" : "login";
+
     return (
       <AccountEntryScreen
+        initialMode={initialMode}
         locale={locale}
         returnTo={`/s/${store.slug}/${locale}/account`}
         base={base}
@@ -111,11 +114,8 @@ export default async function AccountPage({ params }: PageProps<"/s/[site]/[loca
   return (
     <div className="mx-auto w-full max-w-[1200px] md:flex md:flex-1 md:flex-col md:max-w-none">
       <h1 className="mb-2 text-2xl font-black tracking-tight sm:text-3xl md:hidden">{d.account}</h1>
-      <div className="md:hidden">
-        <AccountContent locales={store.locales} locale={locale} base={base} d={d} heading="h2" fallbackPath="/account" />
-      </div>
-      <div className="hidden min-w-0 md:grid md:flex-1 md:grid-cols-[272px_minmax(0,1fr)]">
-        <aside className="min-w-0 self-stretch border-r border-line bg-[#f5f5f4] px-5 py-8">
+      <div className="min-w-0 md:grid md:flex-1 md:grid-cols-[272px_minmax(0,1fr)]">
+        <aside className="hidden min-w-0 self-stretch border-r border-line bg-[#f5f5f4] px-5 py-8 md:block">
           <h1 className="mb-6 text-[22px] font-bold tracking-tight">
             {d.account}
           </h1>

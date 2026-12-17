@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import "../../../globals.css";
 import { fontVariables } from "../../../fonts";
 import { AccountContent } from "@/components/account-content";
+import { AccountPanelEntry } from "@/components/account-panel-entry";
 import {
   AccountControllerProvider,
   AccountHeaderButton,
@@ -14,11 +15,12 @@ import { MAIN_ID } from "@/components/account-panel";
 import { CartButton, CartCountProvider } from "@/components/cart-count";
 import { FocusOnNavigate } from "@/components/focus-on-navigate";
 import { HeaderHeight } from "@/components/header-height";
+import { ResponsiveHeader } from "@/components/responsive-header";
 import { HomeLink } from "@/components/home-link";
 import { LineSwitcher } from "@/components/line-switcher";
 import { StorefrontBottomBar } from "@/components/storefront-bottom-bar";
 import { StorefrontNavigationProvider } from "@/components/storefront-navigation";
-import { LanguageButtons, LanguageButtonsFallback } from "@/components/language-picker";
+import { LanguageButtons, LanguageButtonsFallback, LanguageDropdown } from "@/components/language-picker";
 import { SearchForm } from "@/components/search-form";
 import { SellHeaderLink } from "@/components/sell-link";
 import { StableText } from "@/components/stable-text";
@@ -84,7 +86,18 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                 base={base}
                 title={d.account}
                 closeLabel={d.close}
-                content={<AccountContent locales={store.locales} locale={locale} base={base} d={d} heading="h3" />}
+                content={
+                  <>
+                    <AccountPanelEntry base={base} locale={locale} />
+                    <AccountContent
+                      locales={store.locales}
+                      locale={locale}
+                      base={base}
+                      d={d}
+                      heading="h3"
+                    />
+                  </>
+                }
               >
               {/* Scrolls away with the page; only the header below sticks. */}
               {/* The store's message (settings); none → no bar. */}
@@ -163,38 +176,43 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
               {/* Phone: logo and cart, the search on a second row (navigation is the bottom bar). From md the navigation
                   and languages join the first row; from lg the search too. The 1px bottom line is an inset shadow. */}
               <header className="sticky top-0 z-40 bg-background shadow-[inset_0_-1px_0_var(--line)]">
-                <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:grid md:grid-cols-2 xl:flex xl:h-[72px] xl:flex-nowrap xl:gap-x-6 xl:py-0">
+                <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:grid md:grid-cols-2 xl:flex xl:h-[72px] xl:flex-nowrap xl:gap-x-6 xl:py-0" data-tablet-header={store.slug === "demo" ? "true" : undefined}>
                   {/* Never truncated: shrinks by breakpoint and wraps to at most two lines on small phones. As wide as
                       the name (the focus ring hugs it); the cart is pushed right by its group's ml-auto. */}
-                  <HomeLink
+                  <ResponsiveHeader
+                    demo={store.slug === "demo"}
+                    logo={
+<HomeLink
                     href={`${base}/${locale}`}
                     translate="no"
                     className="min-w-0 break-words md:col-start-1 md:row-start-1 md:justify-self-start md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl xl:shrink-0"
                   >
                     {store.name}
                   </HomeLink>
-                  <StoreNav
-                    items={nav}
-                    label={d.mainNav}
-                    className="hidden shrink-0 gap-4 md:col-start-2 md:row-start-2 md:grid md:w-full md:grid-cols-4 md:justify-items-center xl:order-none xl:flex xl:w-auto xl:flex-none xl:justify-start xl:gap-5"
-                    // Current item: dark text with a 2px underline in its own colour (red for Sale); hover a thin one.
-                    // Every item is semibold already, so marking one never changes its width. The underline is set on
-                    // the label's spans too (**:): a translated label is an inline grid (StableText), which a link's
-                    // underline doesn't reach.
-                    linkClassName="rounded text-sm font-semibold decoration-2 underline-offset-[6px] **:decoration-2 **:underline-offset-[6px] aria-[current=page]:underline aria-[current=page]:**:underline not-aria-[current=page]:hover:underline not-aria-[current=page]:hover:decoration-1 not-aria-[current=page]:hover:**:underline not-aria-[current=page]:hover:**:decoration-1"
-                  />
-                  <SearchForm
-                    action={`${base}/${locale}/search`}
-                    labels={{ placeholder: d.searchPlaceholder, submit: d.navSearch }}
-                    className="order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 xl:order-none xl:ml-auto xl:min-w-0 xl:flex-1 xl:max-w-sm"
-                  />
-                  {/* From md the icons span the first row (right-aligned): half the row is too narrow for them up to ~880px. */}
-                  <div className="ml-auto flex shrink-0 items-center gap-2 md:col-span-2 md:col-start-1 md:row-start-1 md:justify-self-end xl:ml-0">
+                    }
+                    actions={
+<div className="ml-auto flex shrink-0 items-center gap-2 md:col-span-2 md:col-start-1 md:row-start-1 md:justify-self-end xl:order-3 xl:ml-0">
                     {/* From md the languages sit here; on phones they are on the account screen. */}
                     {store.slug === "demo" && (
-                      <div className="hidden md:block lg:block">
+                      <div className="hidden lg:block">
                         <Suspense fallback={<LanguageButtonsFallback locales={store.locales} current={locale} base={base} />}>
                           <LanguageButtons locales={store.locales} current={locale} base={base} />
+                        </Suspense>
+                      </div>
+                    )}
+                    {store.slug === "demo" && (
+                      <div className="hidden md:max-lg:block">
+                        <Suspense fallback={
+                          <span className="inline-flex h-11 w-[72px] items-center justify-center text-sm font-bold uppercase text-accent">
+                            {locale}
+                          </span>
+                        }>
+                          <LanguageDropdown
+                            locales={store.locales}
+                            current={locale}
+                            base={base}
+                            label={d.language}
+                          />
                         </Suspense>
                       </div>
                     )}
@@ -222,6 +240,27 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                       labels={{ one: d.cartLabelOne, other: d.cartLabelOther }}
                     />
                   </div>
+                    }
+                    search={
+<SearchForm
+                    action={`${base}/${locale}/search`}
+                    labels={{ placeholder: d.searchPlaceholder, submit: d.navSearch }}
+                    className={`order-last w-full md:col-start-1 md:row-start-2 md:w-full md:min-w-0 ${store.slug === "demo" ? "md:max-lg:col-span-2" : ""} xl:order-2 xl:ml-auto xl:min-w-0 xl:flex-1 xl:max-w-sm`}
+                  />
+                    }
+                    navigation={
+<StoreNav
+                    items={nav}
+                    label={d.mainNav}
+                    className={`hidden shrink-0 gap-4 md:col-start-2 md:row-start-2 md:grid md:w-full md:grid-cols-4 md:justify-items-center ${store.slug === "demo" ? "md:max-lg:col-span-2 md:max-lg:col-start-1 md:max-lg:row-start-3 md:max-lg:gap-0" : ""} xl:order-1 xl:flex xl:w-auto xl:flex-none xl:justify-start xl:gap-5`}
+                    // Current item: dark text with a 2px underline in its own colour (red for Sale); hover a thin one.
+                    // Every item is semibold already, so marking one never changes its width. The underline is set on
+                    // the label's spans too (**:): a translated label is an inline grid (StableText), which a link's
+                    // underline doesn't reach.
+                    linkClassName="rounded text-sm font-semibold decoration-2 underline-offset-[6px] **:decoration-2 **:underline-offset-[6px] aria-[current=page]:underline aria-[current=page]:**:underline not-aria-[current=page]:hover:underline not-aria-[current=page]:hover:decoration-1 not-aria-[current=page]:hover:**:underline not-aria-[current=page]:hover:**:decoration-1"
+                  />
+                    }
+                  />
                 </div>
               </header>
               <HeaderHeight />

@@ -11,6 +11,7 @@ const MOBILE_LAYOUT = "**/mobile-layout.e2e.ts";
 const ACCOUNT_LAYOUT = "**/account-layout.e2e.ts";
 const ACCOUNT_ENTRY = "**/account-entry.e2e.ts";
 const ACCOUNT_CENTER = "**/account-center.e2e.ts";
+const TABLET_HEADER = "**/tablet-header.e2e.ts";
 
 export default defineConfig({
   testDir: "e2e",
@@ -89,6 +90,16 @@ export default defineConfig({
     // The Account entry runs in Chromium (project below) and, for geometry and keyboard, also in WebKit and Firefox.
     { name: "account-entry-webkit", testMatch: ACCOUNT_ENTRY, use: { ...devices["Desktop Safari"] } },
     { name: "account-entry-firefox", testMatch: ACCOUNT_ENTRY, use: { ...devices["Desktop Firefox"] } },
+    {
+      name: "tablet-header-webkit",
+      testMatch: TABLET_HEADER,
+      use: { ...devices["Desktop Safari"], hasTouch: true },
+    },
+    {
+      name: "tablet-header-firefox",
+      testMatch: TABLET_HEADER,
+      use: { ...devices["Desktop Firefox"], hasTouch: true },
+    },
     { name: "chromium", testIgnore: [MOBILE_LAYOUT, ACCOUNT_LAYOUT, ACCOUNT_CENTER, "**/admin-staff.e2e.ts"], use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "iphone-webkit", testMatch: MOBILE_LAYOUT, use: { ...devices["iPhone 14"] } },
     {

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,11 +20,7 @@ const copy = {
     passwordHint: `At least ${PASSWORD_MIN} characters`,
     showPassword: "Show password",
     hidePassword: "Hide password",
-    consentBefore: "I accept the",
-    terms: "Terms & conditions",
-    consentJoin: "and the",
-    privacy: "Privacy policy",
-    consentAfter: ".",
+    consentLabel: "I agree.",
     submit: "Create account",
     status: "Registration is not available yet. No account will be created.",
     checked: "Your details are valid, but registration is not available yet. No account has been created.",
@@ -44,11 +39,7 @@ const copy = {
     passwordHint: `Mindestens ${PASSWORD_MIN} Zeichen`,
     showPassword: "Passwort anzeigen",
     hidePassword: "Passwort ausblenden",
-    consentBefore: "Ich akzeptiere die",
-    terms: "AGB",
-    consentJoin: "und die",
-    privacy: "Datenschutzerklärung",
-    consentAfter: ".",
+    consentLabel: "Ich stimme zu.",
     submit: "Konto erstellen",
     status: "Die Registrierung ist noch nicht verfügbar. Es wird kein Konto erstellt.",
     checked: "Ihre Angaben sind gültig, aber die Registrierung ist noch nicht verfügbar. Es wurde kein Konto erstellt.",
@@ -67,11 +58,7 @@ const copy = {
     passwordHint: `Au moins ${PASSWORD_MIN} caractères`,
     showPassword: "Afficher le mot de passe",
     hidePassword: "Masquer le mot de passe",
-    consentBefore: "J’accepte les",
-    terms: "conditions générales",
-    consentJoin: "et la",
-    privacy: "politique de confidentialité",
-    consentAfter: ".",
+    consentLabel: "J’accepte.",
     submit: "Créer un compte",
     status: "L’inscription n’est pas encore disponible. Aucun compte ne sera créé.",
     checked: "Vos informations sont valides, mais l’inscription n’est pas encore disponible. Aucun compte n’a été créé.",
@@ -90,11 +77,7 @@ const copy = {
     passwordHint: `Almeno ${PASSWORD_MIN} caratteri`,
     showPassword: "Mostra password",
     hidePassword: "Nascondi password",
-    consentBefore: "Accetto le",
-    terms: "condizioni generali",
-    consentJoin: "e l’",
-    privacy: "informativa sulla privacy",
-    consentAfter: ".",
+    consentLabel: "Accetto.",
     submit: "Crea account",
     status: "La registrazione non è ancora disponibile. Non verrà creato alcun account.",
     checked: "I tuoi dati sono validi, ma la registrazione non è ancora disponibile. Non è stato creato alcun account.",
@@ -156,10 +139,8 @@ function Field({
  */
 export function AccountRegistrationForm({
   locale,
-  legalUrls,
 }: {
   locale: Locale;
-  legalUrls: { terms: string; privacy: string };
 }) {
   const t = copy[locale];
   const [showPassword, setShowPassword] = useState(false);
@@ -272,16 +253,7 @@ export function AccountRegistrationForm({
             {...register("consent")}
           />
           <span className="min-w-0 break-words hyphens-auto">
-            {t.consentBefore}{" "}
-            <Link href={legalUrls.terms} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4 hover:text-accent">
-              {t.terms}
-            </Link>{" "}
-            {t.consentJoin}
-            {t.consentJoin.endsWith("’") ? "" : " "}
-            <Link href={legalUrls.privacy} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4 hover:text-accent">
-              {t.privacy}
-            </Link>
-            {t.consentAfter}
+            {t.consentLabel}
           </span>
         </label>
         {errors.consent && (
