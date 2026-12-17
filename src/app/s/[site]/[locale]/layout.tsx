@@ -7,6 +7,7 @@ import "../../../globals.css";
 import { fontVariables } from "../../../fonts";
 import { AccountContent } from "@/components/account-content";
 import { AccountPanelEntry } from "@/components/account-panel-entry";
+import { DemoModeBar } from "@/components/demo-mode-bar";
 import {
   AccountControllerProvider,
   AccountHeaderButton,
@@ -79,6 +80,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
     >
       {/* Phones: room for the bottom bar (56px + safe area) so nothing hides under it. */}
       <body className="flex min-h-full flex-col pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0">
+        <DemoModeBar locale={locale} />
         <StorefrontNavigationProvider>
           <CartCountProvider count={count}>
             <WishlistProvider storeSlug={store.slug}>

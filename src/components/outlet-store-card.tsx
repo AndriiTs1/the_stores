@@ -24,17 +24,19 @@ export type OutletStoreCardData = {
 export function OutletStoreCard({
   store,
   actionLabel,
+  preview = false,
 }: {
   store: OutletStoreCardData;
   actionLabel: string;
+  /** Design preview (local development or demo mode): sample wordmarks per store name. */
+  preview?: boolean;
 }) {
   const classes =
     "relative isolate flex aspect-[16/10] min-h-24 min-w-0 items-center justify-center overflow-hidden rounded-lg border border-[#e8e6e2] bg-[#faf9f7] p-3 text-center sm:p-4";
 
   const content = (
     <span className={`max-w-full [overflow-wrap:anywhere] text-[clamp(12px,3.6vw,16px)] uppercase leading-tight text-neutral-950 sm:text-lg xl:text-xl ${
-        process.env.NODE_ENV === "development" &&
-        !process.env.VERCEL_ENV
+        preview
           ? previewWordmarks[store.name] ??
             "font-display font-bold tracking-tight"
           : "font-display font-bold tracking-tight"

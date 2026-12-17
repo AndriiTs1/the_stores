@@ -801,3 +801,159 @@ Account Center — P-1, isolated DEV test customer
 and authenticated end-to-end acceptance.
 
 Production release accepted: 2026-12-16.
+
+## 21. Production release — 2026-12-17 (interface refinement)
+
+### Release
+
+- Environment: Vercel Production.
+- Public domain: https://thestores.vercel.app
+- Release commit: 72038e5161962264f73e25e1b8891307a7d56d26.
+- Release branch: refinement/mobile-tablet-release,
+  integrated into main by fast-forward (ef9d609 → 72038e5).
+- Deployment ID: dpl_6pRTKdqhWnoXY4BbUooRXXG9tqsq (Ready).
+- Previous Production deployment (rollback target):
+  dpl_3irYTkhzsbA9GeBmTiBEPsrpWYcb (ef9d609).
+- Vercel settings, Production Branch and environment
+  variables were not changed.
+
+### Published changes
+
+- 754a837: release documentation of 2026-12-16.
+- 77927cf: signed-in Account Center E2E and DEV customer
+  bridge (test-only; guarded by RUN_* flags, NODE_ENV and
+  the database environment guard).
+- 72038e5: responsive header (promo bar, logo, cart,
+  mobile search, tablet navigation and language dropdown
+  that keeps path, query and scroll), 44 px touch targets,
+  approved mobile Hero and product card sizes, guest Konto
+  panel with signed-in, unverified and error states,
+  search input that keeps text and focus through
+  hydration, DEV-only registration preview with short
+  consent text, tablet header E2E projects.
+
+### Database
+
+- No Production migration. Production remains at
+  15/15 migrations; the release code uses that schema.
+- No Production data was written.
+
+### Verification
+
+Release worktree (from 77927cf plus the interface files):
+- TypeScript: PASS. ESLint: PASS. git diff --check: PASS.
+- Unit tests: 1847 passed, 32 skipped (guarded database
+  tests), 0 failed.
+- Production build (npm run build): PASS.
+- E2E (Chromium, WebKit, Firefox): 218 passed,
+  100 skipped (signed-in and DEV-database suites behind
+  RUN_* flags), 46 failed. 44 failures also fail on the
+  unchanged baseline 77927cf (stale checkout E2E expecting
+  a single name field, home "new" wording, phone account
+  panel heading and focus). The other 2 (focus logo tap,
+  footer header heart) passed 3/3 on targeted repetition.
+- Responsive sweep: 9 viewports (360–1920 px) × 4 locales
+  × 3 engines × 5 pages, no horizontal overflow; demo
+  store header and bottom navigation targets ≥ 44 px.
+- Production checks: home, catalog, search, cart, wishlist,
+  Konto panel, login, language switching (phone panel,
+  tablet dropdown) in three engines; registration form
+  absent; no Production error logs after deployment.
+
+### Known limitations
+
+- Search without JavaScript: results are correct, but the
+  header field is empty on the results page (the query is
+  filled only after hydration). Proposed minimal fix:
+  render the query server-side as the field's initial
+  value without restoring the remount that lost input.
+  Not implemented; needs owner approval.
+- Partner storefront avenue (DEV only): logo link 81×20
+  and search button 32×32 on phones; unchanged by this
+  release. /s/avenue does not exist in Production data.
+- Vercel Preview of new branches fails at prisma generate:
+  Preview variables are scoped to specific branches.
+- Signed-in Account Center was not checked in Production
+  (no Production users; no synthetic users created).
+- Stale E2E specs listed above need a separate update.
+
+### Not published
+
+- OUT-1 (3124251, Store status and kind): requires
+  Production migration 20261216195035; kept on
+  feature/outlet-foundation.
+- OUT-2 AuditLog (uncommitted): OUT-2.4 not accepted
+  (database tests, commit tests and acceptance pending);
+  requires migration 20261217084517.
+- AR-OUT-2.4-1: PROPOSED, not implemented. On 2026-12-17
+  12:53 UTC advisory lock 72707369 was no longer held in
+  DEV (DEV 17/17 migrations, AuditLog 0 rows, data
+  unchanged).
+
+### Continuation point
+
+- main = origin/main = 72038e5 (Production).
+- feature/outlet-foundation: 3124251 plus uncommitted
+  OUT-2 work, unchanged; to be synchronized with main
+  before OUT-2.4 resumes.
+- Next: owner acceptance on a real phone, then OUT-2.4.
+
+## 22. Protected demo mode on the main domain — 2026-12-17
+
+### Release
+
+- Commit: 69d54e40dbbcfc0de75b83ffd9904fce458cd455
+  (branch refinement/demo-mode, main by fast-forward).
+- Deployment: dpl_3PrwFDKCXccvRLAHDBMw4Pa7Ez3R (Ready).
+- Rollback target: dpl_6pRTKdqhWnoXY4BbUooRXXG9tqsq (72038e5).
+- Vercel change approved by the owner: one Production
+  variable DEMO_ACCESS_CODE (Secret). Nothing else changed.
+
+### What it does
+
+- Entry: https://thestores.vercel.app/demo — access code
+  form; the code is kept in the owner's macOS Keychain
+  ("THE STORES demo access"), never in Git, docs or URLs.
+- Session: HMAC-signed HttpOnly Secure SameSite=Lax cookie,
+  7 days; checked on the server for every preview.
+- Revocation: "Demo-Modus beenden" ends the session; a new
+  DEMO_ACCESS_CODE ends all sessions; removing the variable
+  turns demo mode off.
+- Brute-force brake: 5 wrong codes per address and 30 per
+  instance in 15 minutes; the code has about 100 bits.
+- Previews in a demo session: 12 Outlet store cards,
+  AVENUE storefront, registration form preview.
+- AVENUE: no Store row in Production; shown read-only from
+  the demo store's catalog with the AVENUE branding of the
+  DEV row. The proxy passes only GET page requests;
+  checkout steps, orders, admin and all writes return 404;
+  getStore never serves it to a server action.
+- Demo responses: X-Robots-Tag noindex, no-store; a yellow
+  bar marks every demo page.
+- Unchanged: public site for visitors, sign-up disabled on
+  the server, payments, Production database (no writes,
+  no seed, no migration).
+
+### Verification
+
+- TypeScript, ESLint, git diff --check: PASS.
+- Unit tests: 1863 passed, 32 skipped, 0 failed
+  (16 new demo tests: token, code, brake, proxy rules,
+  getStore refusal in server actions).
+- Production build: PASS; Outlet, /demo and store routes
+  render per request.
+- Local production build, server matrix: 33/35; the two
+  differences are expected (the DEV database has a real
+  avenue row, which wins over the demo store).
+- Browser flow (local, 3 engines, phone and desktop): 57/57.
+- Regression E2E: 106 passed, 2 failed (phone-navigation,
+  already failing on baseline 77927cf).
+- Production, 3 engines × 390/768/1440 px: 164/167; the 3
+  are WebKit console messages about cancelled RSC prefetches
+  that also appear for visitors without demo mode.
+
+### Not changed
+
+- OUT-1, OUT-2, OUT-2.4: unchanged on feature/outlet-foundation.
+- AR-OUT-2.4-1: PROPOSED.
+- Migrations 16 and 17 not applied to Production.
