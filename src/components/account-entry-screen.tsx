@@ -1,6 +1,6 @@
 import { AccountEntryWorkspace } from "@/components/account-entry-workspace";
 import { AccountEntrySwitcher } from "@/components/account-entry-switcher";
-import { isRegistrationPreviewAvailable } from "@/lib/registration-preview";
+import { isRegistrationPreviewVisible } from "@/lib/registration-preview";
 
 const entryCopy = {
   de: {
@@ -41,11 +41,9 @@ type EntryLocale = keyof typeof entryCopy;
 
 /**
  * Registration is not connected yet (decision D4): its preview exists only in local development, the same guard
- * as the development-only parts of src/lib/auth.ts. Hosted previews and production show sign-in alone.
+ * as the development-only parts of src/lib/auth.ts, or in a signed demo session. Otherwise sign-in alone.
  */
-const registrationPreview = isRegistrationPreviewAvailable();
-
-export function AccountEntryScreen({
+export async function AccountEntryScreen({
   locale,
   returnTo,
   initialMode = "login",
@@ -56,6 +54,7 @@ export function AccountEntryScreen({
   initialMode?: "login" | "register";
 }) {
   const copy = entryCopy[locale];
+  const registrationPreview = await isRegistrationPreviewVisible();
   const safeMode =
     registrationPreview && initialMode === "register"
       ? "register"

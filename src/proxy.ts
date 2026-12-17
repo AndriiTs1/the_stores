@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale } from "@/lib/i18n";
 import { DEFAULT_STORE_SLUG, rootHosts } from "@/lib/platform";
+import { DEMO_COOKIE, demoStoreRequestAllowed, isDemoStoreSlug } from "@/lib/demo-mode";
 
 /**
  * Multi-tenant routing.
@@ -47,15 +48,29 @@ export function proxy(req: NextRequest) {
     }
   }
 
+  // Demo storefronts (lib/demo-mode.ts) only render pages: writes, checkout steps and the admin never reach them.
+  if (site && isDemoStoreSlug(decodeURIComponent(site).toLowerCase())) {
+    const rest = rewritePath ? pathname : pathname.slice(base.length);
+    if (!demoStoreRequestAllowed(req.method, rest)) return new NextResponse(null, { status: 404 });
+  }
+
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-store-base", base);
 
+  let res: NextResponse;
   if (rewritePath) {
     const url = req.nextUrl.clone();
     url.pathname = rewritePath;
-    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    res = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  } else {
+    res = NextResponse.next({ request: { headers: requestHeaders } });
   }
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  // A demo session sees previews: keep those pages out of search engines and shared caches.
+  if (req.cookies.has(DEMO_COOKIE)) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    res.headers.set("Cache-Control", "private, no-store");
+  }
+  return res;
 }
 
 export const config = {

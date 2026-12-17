@@ -2,6 +2,8 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "./db";
+import { hasDemoAccess } from "./demo-access";
+import { DEMO_STORES, isDemoStoreSlug, type DemoStoreSlug } from "./demo-mode";
 import { isLocale, ogLocale } from "./i18n";
 
 /**
@@ -13,9 +15,22 @@ export const getStore = cache(async (site: string) => {
   const store = key.includes(".")
     ? (await db.domain.findUnique({ where: { host: key }, include: { store: true } }))?.store
     : await db.store.findUnique({ where: { slug: key } });
-  if (!store) notFound();
-  return store;
+  if (store) return store;
+  const demo = isDemoStoreSlug(key) ? await getDemoStore(key) : null;
+  if (!demo) notFound();
+  return demo;
 });
+
+/**
+ * A demo storefront (demo-mode.ts) for a signed demo session: the source store's row and catalog under the demo
+ * branding. Read-only: server actions never get it, so no cart, order or admin write can reach the source store.
+ */
+async function getDemoStore(slug: DemoStoreSlug) {
+  if (!(await hasDemoAccess()) || (await headers()).has("next-action")) return null;
+  const { source, ...branding } = DEMO_STORES[slug];
+  const base = await db.store.findUnique({ where: { slug: source } });
+  return base && { ...base, ...branding, slug };
+}
 
 export type Store = Awaited<ReturnType<typeof getStore>>;
 

@@ -1,7 +1,7 @@
 import { User } from "@phosphor-icons/react/dist/ssr";
 import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { getAccountPanelState } from "@/lib/account-panel-state";
-import { isRegistrationPreviewAvailable } from "@/lib/registration-preview";
+import { isRegistrationPreviewVisible } from "@/lib/registration-preview";
 
 const copy = {
   de: {
@@ -86,7 +86,7 @@ export async function AccountPanelEntry({
             {t.login}
           </Link>
 
-          {isRegistrationPreviewAvailable() && (
+          {(await isRegistrationPreviewVisible()) && (
             <div className="space-y-2">
               <Link
                 href={`${href}?mode=register`}
