@@ -197,8 +197,11 @@ export function CartView({
   );
 
   if (shown.length === 0) {
+    // The page title also when empty (as on the wishlist page): one heading per page for screen readers.
     return (
-      <div className="py-16 text-center">
+      <>
+      <h1 className="mb-6 page-title">{d.cart}</h1>
+      <div className="py-10 text-center">
         {saving && (
           <p role="status" className="mb-3 text-sm text-muted">
             {d.cartSaving}
@@ -212,6 +215,7 @@ export function CartView({
           </Link>
         )}
       </div>
+      </>
     );
   }
 

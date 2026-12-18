@@ -6,9 +6,8 @@ import { useAccountController } from "@/components/account-controller";
 import { CustomerBottomBar } from "@/components/bottom-bar";
 import { goHome } from "@/components/home-link";
 import { useLineHref } from "@/components/line-switcher";
-import { usePlatformWishlistCount } from "@/components/wishlist";
-import { activeTab, storePath, tabHref, type Tab } from "@/lib/storefront-tabs";
-
+import { useWishlistCount } from "@/components/wishlist-cards";
+import { activeTab, customerTabHref, storePath, type Tab } from "@/lib/storefront-tabs";
 
 /**
  * The storefront's phone bar: one item per tab (lib/storefront-tabs), the current tab red; "Sell" in the middle.
@@ -49,24 +48,12 @@ export function StorefrontBottomBar({
       ? "categories"
       : activeTab(path, locale);
 
-  const saved = usePlatformWishlistCount();
+  const saved = useWishlistCount(locale);
   const keepLine = useLineHref();
 
   function destination(id: Tab) {
-    if (id === "wishlist" && (platform || base.startsWith("/s/"))) {
-      return `${root}/wishlist`;
-    }
-
-    if (platform) {
-      return id === "categories"
-        ? `${root}/outlet/categories`
-        : tabHref(id, "", locale);
-    }
-
-    const href = tabHref(id, base, locale);
-    return id === "start" || id === "categories"
-      ? keepLine(href)
-      : href;
+    const href = customerTabHref(id, scope, base, locale);
+    return !platform && (id === "start" || id === "categories") ? keepLine(href) : href;
   }
 
   const item = (id: Tab, label: string) => ({
@@ -88,7 +75,6 @@ export function StorefrontBottomBar({
       }}
       wishlist={{
         ...item("wishlist", labels.wishlist),
-
         badge: saved,
         ariaLabel: saved
           ? labels.wishlistLabel.replace("{n}", String(saved))

@@ -86,6 +86,9 @@ export type Fixture = {
   tag: string;
   store: { id: string; slug: string };
   product: { slug: string };
+  /** The Outlet store and the further products (only with the wishlist catalog). */
+  outlet: { slug: string; name: string };
+  catalog: { storeSlug: string; id: string; slug: string }[];
   a: Person;
   b: Person;
   staff: Person;
@@ -93,9 +96,9 @@ export type Fixture = {
 };
 
 /** The bridge with this run's synthetic customers A and B, a staff member and a store. */
-export async function startSignOutFixture() {
+export async function startSignOutFixture({ wishlistCatalog = false } = {}) {
   const bridge: Bridge = await startBridge("e2e/support/customer-auth-bridge.mts");
-  const f = await bridge.request<Fixture>("create");
+  const f = await bridge.request<Fixture>("create", { wishlistCatalog });
   let stopped = false;
 
   async function stop() {

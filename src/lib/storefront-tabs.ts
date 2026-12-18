@@ -40,3 +40,17 @@ export function activeTab(path: string, locale: string): Tab | null {
   if (/^\/(account|info)(\/|$)/.test(rest)) return "account";
   return null;
 }
+
+/**
+ * Where a tab of the customer bottom bar leads (one bar for the platform and every store, ADR-INDEX-022).
+ * - Wishlist: always the shared wishlist of this host, /<locale>/wishlist. On the platform host it shows the lists
+ *   of every store; on a store's own (sub)domain the proxy serves that store's list there (one host, one storage).
+ * - Platform pages: Start is the platform root, Categories the Outlet's categories (the only direction with a
+ *   platform-level catalog today), Sell the platform's Sell page.
+ * - Store pages: the store's own tabs under its base (keeping the chosen line is the caller's: useLineHref).
+ */
+export function customerTabHref(tab: Tab, scope: "storefront" | "platform", base: string, locale: string): string {
+  if (tab === "wishlist") return `/${locale}/wishlist`;
+  if (scope === "platform") return tab === "categories" ? `/${locale}/outlet/categories` : tabHref(tab, "", locale);
+  return tabHref(tab, base, locale);
+}

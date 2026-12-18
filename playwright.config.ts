@@ -17,7 +17,7 @@ const TABLET_HEADER = "**/tablet-header.e2e.ts";
  * one worker (how to run them: e2e/support/sign-out.ts). The preview's local certificate is accepted in these isolated browser
  * contexts only; the tests first check that the server presents exactly that certificate (E2E_TLS_CA).
  */
-const SIGN_OUT = "**/sign-out*.e2e.ts";
+const SIGN_OUT = ["**/sign-out*.e2e.ts", "**/customer-platform.e2e.ts"];
 const signOutUse = { baseURL: "https://localhost:3200", ignoreHTTPSErrors: true };
 
 export default defineConfig({
@@ -110,7 +110,7 @@ export default defineConfig({
     { name: "sign-out-chromium", testMatch: SIGN_OUT, use: { ...devices["Desktop Chrome"], ...signOutUse } },
     { name: "sign-out-firefox", testMatch: SIGN_OUT, use: { ...devices["Desktop Firefox"], ...signOutUse } },
     { name: "sign-out-webkit", testMatch: SIGN_OUT, use: { ...devices["Desktop Safari"], ...signOutUse } },
-    { name: "chromium", testIgnore: [MOBILE_LAYOUT, ACCOUNT_LAYOUT, ACCOUNT_CENTER, "**/admin-staff.e2e.ts", SIGN_OUT], use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "chromium", testIgnore: [MOBILE_LAYOUT, ACCOUNT_LAYOUT, ACCOUNT_CENTER, "**/admin-staff.e2e.ts", ...SIGN_OUT], use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "iphone-webkit", testMatch: MOBILE_LAYOUT, use: { ...devices["iPhone 14"] } },
     {
       name: "chromium-360",

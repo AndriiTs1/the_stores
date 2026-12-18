@@ -1,136 +1,108 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { ProductGrid, type GridLabels } from "@/components/product-grid";
-import { useWishlist } from "@/components/wishlist";
-import type { ProductCardData } from "@/lib/catalog";
-import { wishlistCards } from "@/app/s/[site]/[locale]/wishlist/actions";
+import { useWishlist, WishlistProvider } from "@/components/wishlist";
+import { usePlatformWishlist, useWishlistCards } from "@/components/wishlist-cards";
+
+export type WishlistLabels = GridLabels & {
+  empty: string;
+  emptyText: string;
+  browse: ReactNode;
+  loadFailed: string;
+  retry: string;
+};
 
 /**
- * The saved products as cards. The ids live in this browser, so the cards are loaded after hydration;
- * a tap on a card's heart removes it here at once (the loaded cards are filtered, nothing is refetched).
+ * The saved products as cards. The ids live in this browser, so the cards are loaded after hydration (api/wishlist,
+ * the same lookup as the shared wishlist and its counters); a tap on a card's heart removes it here at once.
  */
-async function fetchPreviewCards(
-  site: string,
-  locale: string,
-  ids: string[],
-): Promise<ProductCardData[]> {
-  const params = new URLSearchParams({ site, locale });
-  for (const id of ids) params.append("id", id);
-
-  const response = await fetch(
-    `/api/wishlist/preview?${params}`,
-    { cache: "no-store" },
-  );
-
-  if (!response.ok) {
-    throw new Error("Wishlist loading failed");
-  }
-
-  return response.json();
-}
-
 export function WishlistView({
   site,
   locale,
   base,
   currency,
-  labels, preview = false,
+  labels,
 }: {
   site: string;
   locale: string;
   base: string;
   currency: string;
-  labels: GridLabels & { empty: string; emptyText: string; browse: React.ReactNode };
-  preview?: boolean;
+  labels: WishlistLabels;
 }) {
   const { ids } = useWishlist();
-  const context = JSON.stringify([site, locale, preview]);
-  const requestKey = JSON.stringify([context, ids]);
-  const [result, setResult] = useState<{
-    context: string;
-    requested: string[];
-    cards: ProductCardData[];
-  } | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const { status, groups, retry } = useWishlistCards(ids && [{ storeSlug: site, ids }], locale);
 
-  const loaded = result?.context === context ? result : null;
-  const missing = ids?.some(
-    (id) => !loaded?.requested.includes(id),
-  ) ?? false;
+  if (status === "failed") return <LoadFailed labels={labels} retry={retry} />;
+  if (status === "loading") return <p className="text-sm text-meta" aria-busy="true" />;
 
-  useEffect(() => {
-    if (!ids || !missing) return;
+  const cards = groups[0]?.cards ?? [];
+  if (cards.length === 0) return <Empty labels={labels} href={`${base}/${locale}#selection`} />;
+  return <ProductGrid preloadFirst cards={cards} moreHref={null} base={base} locale={locale} currency={currency} labels={labels} />;
+}
 
-    let current = true;
+/**
+ * The shared wishlist (ADR-INDEX-022): the saved products of every store on this host, one section per store, each
+ * with its own list (a heart removes from that store's list) and links into that store.
+ */
+export function SharedWishlistView({
+  locale,
+  browseHref,
+  labels,
+}: {
+  locale: string;
+  browseHref: string;
+  labels: WishlistLabels;
+}) {
+  const { status, groups, retry } = useWishlistCards(usePlatformWishlist(), locale);
 
-    const request = preview
-      ? fetchPreviewCards(site, locale, ids)
-      : wishlistCards(site, locale, ids);
+  if (status === "failed") return <LoadFailed labels={labels} retry={retry} />;
+  if (status === "loading") return <p className="text-sm text-meta" aria-busy="true" />;
+  if (groups.length === 0) return <Empty labels={labels} href={browseHref} />;
 
-    request.then(
-      (cards) => {
-        if (!current) return;
-        setResult({ context, requested: ids, cards });
-        setFailed(null);
-      },
-      () => {
-        if (current) setFailed(requestKey);
-      },
-    );
+  return (
+    <div className="space-y-10">
+      {groups.map((group) => (
+        <section key={group.storeSlug} aria-labelledby={`wishlist-${group.storeSlug}`}>
+          <h2 id={`wishlist-${group.storeSlug}`} className="mb-4 section-title store-name">
+            {group.storeName}
+          </h2>
+          <WishlistProvider storeSlug={group.storeSlug}>
+            <ProductGrid
+              cards={group.cards}
+              moreHref={null}
+              base={`/s/${group.storeSlug}`}
+              locale={group.locale}
+              currency={group.currency}
+              labels={labels}
+            />
+          </WishlistProvider>
+        </section>
+      ))}
+    </div>
+  );
+}
 
-    return () => {
-      current = false;
-    };
-  }, [ids, missing, site, locale, preview, context, requestKey, attempt]);
+function Empty({ labels, href }: { labels: WishlistLabels; href: string }) {
+  return (
+    <div className="py-10 text-center">
+      <p className="text-lg font-semibold">{labels.empty}</p>
+      <p className="mx-auto mt-2 max-w-xs text-sm text-meta">{labels.emptyText}</p>
+      <Link href={href} className="btn btn-accent mt-6">
+        {labels.browse}
+      </Link>
+    </div>
+  );
+}
 
-  if (missing && failed === requestKey) {
-    const messages: Record<string, [string, string]> = {
-      de: ["Favoriten konnten nicht geladen werden.", "Erneut versuchen"],
-      fr: ["Impossible de charger les favoris.", "Réessayer"],
-      it: ["Impossibile caricare i preferiti.", "Riprova"],
-      en: ["Unable to load favourites.", "Try again"],
-    };
-
-    const [message, retry] = messages[locale] ?? messages.en;
-
-    return (
-      <div className="py-10 text-center" role="alert">
-        <p className="text-sm text-meta">{message}</p>
-        <button
-          type="button"
-          className="btn btn-ghost mt-4"
-          onClick={() => {
-            setFailed(null);
-            setAttempt((value) => value + 1);
-          }}
-        >
-          {retry}
-        </button>
-      </div>
-    );
-  }
-
-  if (ids === null || missing) {
-    return <p className="text-sm text-meta" aria-busy="true" />;
-  }
-
-  const shown = (loaded?.cards ?? [])
-    .filter((card) => ids.includes(card.id))
-    .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-
-  if (shown.length === 0) {
-    return (
-      <div className="py-10 text-center">
-        <p className="text-lg font-semibold">{labels.empty}</p>
-        <p className="mx-auto mt-2 max-w-xs text-sm text-meta">{labels.emptyText}</p>
-        <Link href={`${base}/${locale}#selection`} className="btn btn-accent mt-6">
-          {labels.browse}
-        </Link>
-      </div>
-    );
-  }
-  return <ProductGrid preloadFirst cards={shown} moreHref={null} base={base} locale={locale} currency={currency} labels={labels} />;
+function LoadFailed({ labels, retry }: { labels: WishlistLabels; retry: () => void }) {
+  return (
+    <div className="py-10 text-center" role="alert">
+      <p className="text-sm text-meta">{labels.loadFailed}</p>
+      <button type="button" className="btn btn-ghost mt-4" onClick={retry}>
+        {labels.retry}
+      </button>
+    </div>
+  );
 }

@@ -45,6 +45,25 @@ export function readPlatformWishlist(
 /** Maximum number of product references per server request. */
 export const PLATFORM_WISHLIST_REQUEST_LIMIT = 100;
 
+/** The shared wishlist's lookup (GET api/wishlist): `items` = "<storeSlug>:<productId>", one per saved product. */
+export function wishlistQuery(groups: readonly StoreWishlist[], locale: string): string {
+  const params = new URLSearchParams({ locale });
+  for (const { storeSlug, ids } of groups) for (const id of ids) params.append("items", `${storeSlug}:${id}`);
+  return params.toString();
+}
+
+/** The lookup's untrusted `items` back into per-store lists (normalized: slugs, ids, limits as for any input). */
+export function parseWishlistItems(items: readonly string[]): StoreWishlist[] {
+  const groups = new Map<string, string[]>();
+  for (const item of items.slice(0, PLATFORM_WISHLIST_REQUEST_LIMIT)) {
+    const at = item.indexOf(":");
+    if (at <= 0) continue;
+    const storeSlug = item.slice(0, at);
+    groups.set(storeSlug, [...(groups.get(storeSlug) ?? []), item.slice(at + 1)]);
+  }
+  return normalizePlatformWishlistRequest([...groups].map(([storeSlug, ids]) => ({ storeSlug, ids })));
+}
+
 /** Validates untrusted input without modifying saved wishlists. */
 export function normalizePlatformWishlistRequest(
   input: unknown,

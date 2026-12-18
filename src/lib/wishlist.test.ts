@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { browserWishlistStorage, createWishlist, MAX_ITEMS, parseIds, toggleId, wishlistKey } from "./wishlist";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { browserWishlistStorage, createWishlist, MAX_ITEMS, parseIds, toggleId, WISHLIST_CHANGE, wishlistKey } from "./wishlist";
 
 /** A Storage backed by a Map, shared like the browser's localStorage. */
 function fakeStorage(data = new Map<string, string>()): Storage {
@@ -102,5 +102,30 @@ describe("wishlist without storage", () => {
     const list = listFor("demo", full);
     list.toggle("a");
     expect(list.get()).toEqual(["a"]);
+  });
+});
+
+describe("wishlist: one tab, several lists of the same store (the shared wishlist, counters)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("a save tells every list and counter in this tab; a list of the same store reloads", () => {
+    const events = new EventTarget();
+    vi.stubGlobal("window", events);
+    const storage = fakeStorage();
+    const header = listFor("demo", storage);
+    const page = listFor("demo", storage);
+    let heard = 0;
+    events.addEventListener(WISHLIST_CHANGE, () => heard++);
+    const offHeader = header.subscribe(() => {});
+    page.toggle("p1");
+    expect(heard).toBe(1);
+    expect(header.get()).toEqual(["p1"]); // updated without a storage event (those reach other tabs only)
+    offHeader();
+  });
+
+  it("without a window (server, tests) saving still works and nothing is dispatched", () => {
+    const list = listFor("demo", fakeStorage());
+    list.toggle("p1");
+    expect(list.get()).toEqual(["p1"]);
   });
 });

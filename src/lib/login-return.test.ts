@@ -10,6 +10,14 @@ describe("resolveLoginReturn", () => {
     },
   );
 
+  it.each(["de", "fr", "it", "en"])(
+    "preserves the platform account path for %s",
+    locale => {
+      const path = `/${locale}/account`;
+      expect(resolveLoginReturn(path)).toBe(path);
+    },
+  );
+
   it("preserves another valid store slug", () => {
     const path = "/s/example-store/en/account";
     expect(resolveLoginReturn(path)).toBe(path);
@@ -41,6 +49,12 @@ describe("resolveLoginReturn", () => {
     "/s/demo/en/account/",
     " /s/demo/en/account",
     `/s/${"a".repeat(600)}/en/account`,
+    "/ru/account",
+    "/en/account/",
+    "/en/account?next=//example.com",
+    "//en/account",
+    "/x/en/account",
+    "/en/admin/account",
   ])("rejects unsupported return target: %j", value => {
     expect(resolveLoginReturn(value)).toBe("/platform");
   });

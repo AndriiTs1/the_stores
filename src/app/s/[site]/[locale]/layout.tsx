@@ -233,8 +233,10 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                         href={`${base}/${locale}/account`}
                       />
                     )}
+                    {/* The shared wishlist of this host, as the bottom bar's tab (lib/storefront-tabs). */}
                     <WishlistHeaderLink
-                      href={`${base}/${locale}/wishlist`}
+                      href={`/${locale}/wishlist`}
+                      locale={locale}
                       labels={{ wishlist: d.wishlist, count: d.wishlistLabel }}
                       className="hidden md:inline-flex"
                     />
