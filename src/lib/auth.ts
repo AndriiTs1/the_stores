@@ -1,7 +1,9 @@
 import { betterAuth } from "better-auth";
 import { authThrottlePlugin } from "./auth-throttle-plugin";
+import { signOutRevocation } from "./auth-sign-out-hook";
 import {
   assertDatabaseOperation,
+  localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -14,7 +16,7 @@ const localDevelopment =
   !process.env.VERCEL_ENV;
 
 if (localDevelopment) {
-  assertDatabaseOperation(process.env, "development");
+  assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 }
 
 export const auth = betterAuth({
@@ -34,5 +36,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
+  },
+  // Sign-out answers 200 only once the session is confirmed gone (auth-sign-out-hook.ts).
+  hooks: {
+    before: signOutRevocation,
   },
 });

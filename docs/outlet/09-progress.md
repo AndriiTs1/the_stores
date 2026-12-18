@@ -957,3 +957,75 @@ Release worktree (from 77927cf plus the interface files):
 - OUT-1, OUT-2, OUT-2.4: unchanged on feature/outlet-foundation.
 - AR-OUT-2.4-1: PROPOSED.
 - Migrations 16 and 17 not applied to Production.
+
+## AUTH 3.8 — Customer sign-out, local acceptance — 2026-12-18
+
+Not numbered: sections 23+ belong to the main line; this one
+lives on feature/customer-auth until it is merged.
+
+### Scope
+
+Branch feature/customer-auth, worktree
+/Users/andrei/Desktop/the_stores_mobile_release, local only
+(not pushed, not deployed). Database: customer-auth-test only.
+
+| Stage | Commit | Content |
+|---|---|---|
+| 3.8a | 8b532ba | Confirmed sign-out contract, client button |
+| 3.8b | 141929d | Sign-out in the Account Center, tab sync, personal data guard |
+| 3.8c | 055560e | Sign-out integration tests on customer-auth-test |
+| 3.8d.1 | be76a85 | Guarded local HTTPS production preview |
+| 3.8d.2 | 454bfb6 | Retrying, leftover-guarded fixture cleanup |
+| 3.8d.3a | 551291d | No other customer's data from restored form fields |
+| 3.8d.3b | b6d5133 | Session validated before personal data is shown |
+| 3.8d.4 / 4a | 983077e | Sign-out regression suite; keyboard focus kept |
+
+Architecture: 11-account-auth-architecture.md “Stage 3.8 —
+Customer sign-out”. Decisions: 08-decisions.md ADR-AUTH-001 …
+005.
+
+### Verification (Stage 3.8e, 2026-12-18)
+
+- TypeScript, ESLint (0 errors; 1 old warning in
+  demo-mode-bar.tsx), git diff --check: PASS.
+- Unit: 2185 passed, 45 skipped. Targeted security tests
+  (13 files): 387 passed.
+- Integration (13 tests) on the HTTPS preview and on the dev
+  server (test-mode guest checkout): 13/13 each.
+- Browser regression, Chromium / Firefox / WebKit:
+  42/42 (visual 1440 / 768 / 390 / 360 px × DE / FR / IT / EN;
+  functional sign-out regression). Keyboard focus after a
+  failed sign-out kept in 48/48 combinations. A stale page
+  without BroadcastChannel / localStorage hidden after 28–31 s
+  (maximum 45 s); checks 28–33 s apart; retry backoff 5 / 10 s.
+- Production build: PASS.
+- customer-auth-test before / after: 27 tables, no
+  differences, 15/15 migrations, checksums unchanged, drift 0,
+  leftovers 0, locks 0, other connections 0.
+
+### Known limitations
+
+- BLOCKED: real Safari and iPhone, real autofill, a really
+  frozen tab, a real bfcache restore, a real window focus,
+  cacheComponents / Activity in the application.
+- Hiding is not erasing (RSC payload / Router Cache until the
+  reload); the 45 s maximum is not a real-time guarantee while
+  the browser is suspended; bfcache restore checks outside the
+  backoff.
+- The DEV-database E2E suites (port 3000) were not run from
+  the AUTH worktree.
+
+### Not changed
+
+- Production, Vercel, environment, migrations, OUTLET,
+  feature/outlet-foundation and its working folder.
+
+### Continuation point
+
+- Owner acceptance of Stage 3.8e.
+- Then a controlled merge with OUT-UI-01 (preliminary audit
+  2026-12-18: one shared file, the store layout, merges
+  cleanly; the new unified Account panel on platform pages has
+  no sign-in / sign-out entry yet — a decision for the merge),
+  the full AUTH regression on the merged code, Vercel Preview,
+  acceptance from a computer and a real iPhone.

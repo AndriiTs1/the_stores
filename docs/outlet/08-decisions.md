@@ -237,6 +237,73 @@ Thematic summaries are not exhaustive individual ADRs. Source requirements remai
 Full requirement-to-task mapping and semantic reconciliation remain pending.
 No application tests or database verification are claimed.
 
+## Supplemental decisions — Customer sign-out (AUTH Stage 3.8)
+
+Numbered ADR-AUTH-… so they cannot collide with ADR-INDEX
+numbers added on other branches. Branch feature/customer-auth;
+architecture: 11-account-auth-architecture.md, “Stage 3.8 —
+Customer sign-out”.
+
+**ADR-AUTH-001 — ACCEPTED (local)**
+
+Date: 2026-12-17 (Stage 3.8a).
+
+Decision: Sign-out answers 200 only when the session of the
+signed cookie is confirmed deleted on the server; otherwise
+503 SIGN_OUT_UNCONFIRMED with the cookie kept, so the customer
+can retry. Implemented as a Better Auth before hook; Better
+Auth settings otherwise unchanged.
+
+**ADR-AUTH-002 — ACCEPTED (local)**
+
+Date: 2026-12-18 (Stages 3.8b, 3.8d.3b).
+
+Decision: Personal data on the Account page is shown only
+while the server confirms that the request's session is the
+one the page was rendered for (opaque HMAC view binding, check
+without session refresh). Fail-closed client guard: a
+confirmation per showing, I = 30 s (± 10 %), MAX = 45 s from
+the last confirmed check, timeout 10 s, backoff 5–60 s for
+automatic retries after a failure, reloadOnce against loops.
+
+**ADR-AUTH-003 — ACCEPTED (local)**
+
+Date: 2026-12-18 (Stage 3.8d.3a).
+
+Decision: A profile write is accepted only from a page whose
+view binding belongs to the request's session
+(requireCustomerForView); a stale form of another session
+cannot save.
+
+**ADR-AUTH-004 — ACCEPTED (local)**
+
+Date: 2026-12-18 (Stage 3.8d.4a).
+
+Decision: The pending sign-out button uses aria-disabled
+instead of disabled, keeps the keyboard focus, ignores repeated
+activation and keeps its former look; the component never moves
+the focus.
+
+**ADR-AUTH-005 — ACCEPTED (local)**
+
+Date: 2026-12-18 (Stages 3.8d.1, 3.8d.4).
+
+Decision: AUTH browser and integration tests run only against
+the isolated customer-auth-test database through the protected
+wrapper, on a local HTTPS production preview (127.0.0.1:3200)
+or the local dev server, opt-in, with synthetic data and exact
+cleanup. The preview's certificate is trusted explicitly; no
+TLS bypass.
+
+Implementation status: IMPLEMENTED locally on
+feature/customer-auth (commits 8b532ba … 983077e).
+Not pushed, not deployed. No migration.
+Open: real Safari / iPhone, autofill, frozen tab, bfcache,
+real window focus, cacheComponents / Activity (BLOCKED);
+session lifetime and revocation parameters remain an open
+implementation decision (11-account-auth-architecture.md).
+No production deployment authorized.
+
 ## Supplemental decision — Digital Studio
 
 **ADR-INDEX-021 — ACCEPTED (concept only)**

@@ -105,7 +105,7 @@ Status: Architecture baseline
 3.5 Credential setup and duplicate protection
 3.6 SIGN IN OR REGISTER
 3.7 Password recovery
-3.8 Sign-out and session lifecycle
+3.8 Sign-out and session lifecycle — sign-out locally accepted, not deployed (see Stage 3.8 below)
 
 ### Stage 4 — Profile and Checkout
 4.1 Existing profile hydration
@@ -706,3 +706,327 @@ Work one step at a time with independent acceptance.
 
 Desktop authentication design and security boundaries
 remain governed by the preceding approved sections.
+
+---
+
+## AUTH-01 — Customer-auth development environment
+
+Date: 2026-12-17.
+Branch: feature/customer-auth (from main 310631d), worktree
+/Users/andrei/Desktop/the_stores_mobile_release.
+feature/outlet-foundation and its working folder are unchanged.
+
+Status: AUTH-01a/01b/01c PASS (owner). AUTH-01d: base schema
+applied to customer-auth-test, awaiting owner acceptance.
+
+### Database
+
+- Separate Neon project the-stores-customer-auth-test
+  (damp-recipe-35263612), Free plan, Frankfurt, PostgreSQL 18.
+- Endpoint ep-plain-firefly-bh2d5gln, database neondb, role
+  neondb_owner, direct connection (no pooler).
+- Created empty by the owner; no data or schema copied from
+  any other database.
+- Read-only inspection (AUTH-01c): PostgreSQL 18.7, only the
+  public schema, no user tables, views, sequences, types or
+  functions, no _prisma_migrations, extension plpgsql only.
+- Synthetic test data only (example.invalid), removed by the
+  tests that create it.
+
+### Connection
+
+- Single source: .env.customer-auth.local in the worktree
+  (owner-created, mode 600, git-ignored) with exactly
+  THE_STORES_DATABASE_TARGET=customer-auth-test and DATABASE_URL.
+- Every command runs through the wrapper:
+
+      npm run with-customer-auth-env -- <command> [args]
+
+- The wrapper (scripts/with-customer-auth-env.mts,
+  prisma/customer-auth-env.ts) refuses a missing file, a file
+  readable by others, extra or missing variables, a wrong
+  marker, any database connection variable already set in the
+  shell (DATABASE_URL, DIRECT_URL, POSTGRES_*, PG*, NEON_*) and
+  any host other than the approved endpoint. It prints refusal
+  codes only, never the connection string.
+- The command starts with DATABASE_URL already set, so .env and
+  .env.local cannot replace it. Verified for dotenv, @next/env
+  (development and test), prisma.config.ts and Vitest; without
+  the wrapper all of them fall back to the OUTLET DEV database
+  in .env.
+- Playwright loads no environment itself; the DEV customer
+  bridge uses @next/env and is covered by the same check.
+- A customer-auth dev server must use its own port; port 3000
+  serves the OUTLET DEV database.
+
+### Database guard
+
+- prisma/database-environment-guard.ts: environment
+  customer-auth-test with its own host.
+- Allowed only with the marker and the approved host, TLS
+  verify-full, channel_binding=require, database neondb and no
+  pooler.
+- Refused: Production (PRODUCTION_DATABASE_FORBIDDEN), OUTLET
+  DEV, TEST, Preview and unknown endpoints
+  (DATABASE_ENVIRONMENT_MISMATCH), missing marker
+  (DATABASE_TARGET_MARKER_REQUIRED). The marker also blocks
+  development and test operations
+  (DATABASE_TARGET_MARKER_MISMATCH).
+- auth.ts, the HTTP test fixtures, the Playwright customer
+  bridge and the guarded Prisma command choose the target with
+  localDatabaseEnvironment(): development unless the marker is
+  set. Behaviour without the marker is unchanged.
+- Guarded Prisma command: only deploy is allowed for
+  customer-auth-test (no migrate dev, no studio). Seed and
+  demo updates remain development-only.
+
+### Verification (AUTH-01c)
+
+| Check | Result |
+|---|---|
+| Guard and wrapper unit tests | 75/75 PASS |
+| Full unit suite | 1895 PASS, 32 SKIP, 0 FAIL |
+| TypeScript, ESLint, prisma validate, git diff --check | PASS |
+| Wrapper: precedence probes (5 loaders, Vitest) | PASS |
+| Wrapper: conflicting shell variables, no command | refused |
+| Read-only database inspection | PASS |
+
+### Migration strategy
+
+- AUTH migrations are created only against customer-auth-test
+  (migrate dev --create-only after approval), with timestamps
+  after 20261217084517, touching only identity tables.
+- Applied migration.sql files are never changed; no migrate
+  reset or migrate dev against shared databases.
+- Before the AUTH release, verify on two empty branches of the
+  test project that 15 → AUTH → OUTLET 16/17 and
+  15 → OUTLET 16/17 → AUTH give the same catalog snapshot,
+  complete history with matching checksums and no drift.
+- Integration by merges only: feature/customer-auth → main,
+  then main → feature/outlet-foundation.
+
+### AUTH-01d — worktree fail-closed and base schema
+
+Commit 3719a00 (AUTH-01c), local only, not pushed.
+
+Worktree fail-closed (owner decision, variant A): in the AUTH
+worktree only, DATABASE_URL in .env and .env.local is
+postgresql://customer-auth-wrapper-required.invalid/neondb.
+All other variables are unchanged; the main working folder's
+environment files are unchanged (checksums verified).
+
+Without the wrapper, verified:
+- dotenv, @next/env (development and test), prisma.config.ts
+  and Vitest resolve the unreachable placeholder.
+- Raw Prisma CLI: P1001, host unreachable.
+- Seed, demo update, guarded deploy and migrate, Playwright
+  customer bridge: DATABASE_ENVIRONMENT_MISMATCH.
+- next dev: pages fail (guard refusal, P1001); the OUTLET DEV
+  host is never contacted.
+
+Residual risk: a DATABASE_URL exported explicitly in the shell
+takes precedence over .env and would bypass the placeholder.
+No such variable is set in the shell or zsh profiles. The
+wrapper refuses to run when one is set.
+
+Credentials in the AUTH worktree: STRIPE_* are empty (local
+test payment mode only, no Stripe calls). RESEND_API_KEY is a
+real key with a resend.dev sender; no code sends email yet.
+Email isolation is decided in Stage 2.
+
+Base schema, applied once with
+npm run with-customer-auth-env -- npm run db:deploy:
+
+| Check | Result |
+|---|---|
+| Pre-checks (branch, clean tree, 15 migrations identical to origin/main, endpoint, marker, PostgreSQL 18.7, neondb, direct, empty, no _prisma_migrations) | PASS |
+| Deploy to Production, OUTLET DEV, TEST, Preview hosts with the marker | refused before Prisma |
+| Applied | 15/15, exit 0 |
+| migrate status | up to date |
+| Drift (database vs schema.prisma) | no difference |
+| History | 15 rows, names match, checksums match, none unfinished, rolled back or with logs |
+| Catalog | 27 tables, 27 primary keys, 31 foreign keys, 3 checks, 169 not-null, 66 indexes, 12 enums, 2 functions, 2 triggers |
+| Data | all tables empty except _prisma_migrations (the seller INSERT copies from the empty Store table) |
+| OUTLET objects | none (no AuditLog, no Store status/kind) |
+| Advisory locks, other sessions | 0 |
+| OUTLET folder, Production (dpl_Am1kEDHqJzuJoXTgHsH2QCu7aAKB), main ENV | unchanged |
+
+Status: AUTH-01d PASS (owner, 2026-12-17).
+
+### Standing obligations
+
+- AUTH database work runs only through the protected wrapper
+  (npm run with-customer-auth-env -- <command>). The worktree
+  placeholder is fail-closed, but a DATABASE_URL exported in the
+  shell would bypass it: never export database variables there.
+- Resend must be isolated before any email-sending test: a
+  non-delivering test transport by default, real delivery only
+  with separate approval (Stage 2).
+- AUTH and OUTLET migration compatibility must be verified on
+  empty branches of the test project before the AUTH release
+  (15 → AUTH → OUTLET 16/17 and 15 → OUTLET 16/17 → AUTH:
+  identical catalog, complete history, no drift).
+
+### Next step
+
+Stage 3.8 (sign-out): done locally, see “Stage 3.8 — Customer
+sign-out”.
+
+## Stage 3.8 — Customer sign-out
+
+Date: 2026-12-18. Branch feature/customer-auth, local commits
+8b532ba … 983077e, not pushed, not deployed.
+
+Status: locally accepted (owner, Stages 3.8a–3.8d.4a; final
+acceptance 3.8e pending). Not released: no Preview, no
+Production. Decisions: 08-decisions.md ADR-AUTH-001 … 005.
+
+### Server
+
+- POST /api/auth/sign-out (Better Auth 1.7.27) with a before
+  hook (src/lib/auth-sign-out-hook.ts): revokes only the session
+  of the signed cookie and reads it back. 200 only when the
+  session is confirmed gone; 503 SIGN_OUT_UNCONFIRMED otherwise
+  (cookie kept, a retry is safe). No cookie or a forged one:
+  nothing revoked. Better Auth's rate limit and Origin check run
+  first; a foreign Origin answers 403.
+- After sign-out the old token is invalid; a repeated or
+  parallel sign-out answers 200 and changes nothing else. Other
+  sessions of the customer (other devices) and staff sessions
+  are independent; a staff member signing out ends only that
+  browser's session.
+- The cart cookie is not touched by sign-out.
+- Global Better Auth settings unchanged (session lifetime
+  7 days, refresh after 1 day, no cookie cache).
+
+### Personal data guard
+
+- Every render of the Account page carries an opaque view
+  binding (src/lib/account-view-binding.ts):
+  salt "." HMAC(HMAC(auth secret, label), salt ":" session id),
+  new salt per render. It proves nothing by itself; the session
+  cookie stays the only authorization.
+- GET /api/account/session answers { state, match } for the
+  binding the page holds: a separate session read with
+  disableRefresh, so a check never extends the session (Better
+  Auth still deletes an expired session row on any read).
+  503 when the session cannot be read; never cached.
+- Profile writes require the page's binding
+  (requireCustomerForView): a form rendered for another session
+  cannot save (VIEW_SESSION_MISMATCH).
+- Client guard (src/lib/account-session-guard.ts,
+  src/components/account-session-guard.tsx), fail-closed:
+  - every showing of personal content needs its own
+    confirmation (hydration, client navigation, Router Cache
+    restore, reconnected effects); server markup arrives hidden
+    and inert until confirmed;
+  - a visible page is checked every 30 s (± 10 %) and hidden
+    45 s after the last confirmed check was sent, whatever is
+    pending; request timeout 10 s; focus and online check at
+    once; hidden tabs are not checked;
+  - another session: the content is unmounted (stale form
+    state destroyed) and the page reloaded once (reloadOnce: no
+    automatic reload without sessionStorage, none from a
+    document made by a guard reload, a click always reloads);
+  - unconfirmed (network, 503, timeout, malformed answer):
+    hidden with a retry; periodic checks stop; focus, online
+    and tab return retry in the background no sooner than a
+    backoff of 5 s doubling to 60 s, counted from each automatic
+    attempt, never cancelling a check in flight; a click
+    bypasses the backoff;
+  - other tabs: BroadcastChannel and a storage event announce a
+    sign-out (no token, email or id); without both, a visible
+    stale page is hidden at the latest by the 45 s rule.
+
+### Sign-out button
+
+- Account menu (wide screens), bottom of the Account page and
+  the Account panel (phones). One request at a time
+  (signOutOnce). While pending: aria-disabled (not disabled),
+  so the keyboard focus stays on the button; repeated
+  activation does nothing; the look is the former disabled
+  look. Errors are announced (role="alert") and tied to the
+  button; the component never moves the focus.
+- Four languages (DE, FR, IT, EN), src/lib/i18n-sign-out.ts.
+
+### Tests and reproduction
+
+- Unit and component tests (Vitest, always run).
+- src/lib/sign-out.customer-auth.integration.test.ts: HTTP and
+  database contract, opt-in
+  (RUN_CUSTOMER_AUTH_INTEGRATION_TESTS=1), against the dev
+  server on 127.0.0.1:3200 (test-mode guest checkout) or the
+  HTTPS preview (CUSTOMER_AUTH_BASE_URL=https://localhost:3200,
+  CUSTOMER_AUTH_TLS_CA=<certificate>, --testTimeout=120000:
+  production builds rate-limit sign-ins; checkout is closed
+  there without a Stripe key and the test checks that).
+- e2e/sign-out-visual.e2e.ts (1440 / 768 / 390 / 360 px ×
+  DE / FR / IT / EN) and e2e/sign-out.e2e.ts (functional
+  regression), Playwright projects sign-out-chromium /
+  -firefox / -webkit, one worker, opt-in
+  (RUN_CUSTOMER_AUTH_INTEGRATION_TESTS=1,
+  E2E_BASE_URL=https://localhost:3200, E2E_TLS_CA=<certificate>);
+  skipped otherwise. Database side through
+  e2e/support/customer-auth-bridge.mts (startBridge of the
+  existing bridge protocol). Synthetic data only, exact removal.
+- Local HTTPS production preview:
+  scripts/customer-auth-preview-server.mts, 127.0.0.1:3200
+  only, refuses to start unless the environment is the
+  customer-auth-test one, NODE_ENV=production and not on Vercel.
+  The browsers accept its short-lived certificate in isolated
+  test contexts only; the tests first check that the server
+  presents exactly that certificate. No curl -k, no global TLS
+  bypass.
+- Full commands: header of e2e/support/sign-out.ts.
+
+### Security limitations
+
+- Hiding is not erasing: data already received (RSC payload,
+  Router Cache) stays in the browser's memory until the page
+  reloads.
+- Without BroadcastChannel and storage there is no instant
+  cross-tab update: a visible stale page shows the previous
+  customer's data for at most 45 s (measured 27–33 s).
+- The 45 s maximum is not a real-time guarantee while the
+  browser is suspended (timers stop); an answer to a check sent
+  more than 45 s ago never shows data.
+- pageshow with persisted (back/forward cache) checks at once,
+  outside the backoff.
+- A document created by a guard reload never reloads itself
+  automatically: a further change needs the manual retry (data
+  stays hidden).
+- The session check deletes an expired session row (Better
+  Auth); otherwise it writes nothing.
+- Favorites and the cart stay on the device after sign-out
+  (browser storage / cart cookie, not bound to the account).
+
+### Not confirmed (BLOCKED)
+
+- Real Safari and a real iPhone (Playwright WebKit is not a
+  substitute).
+- Real browser autofill.
+- A really frozen tab; a real back/forward cache restore
+  (pages are no-store); a real window focus event.
+- cacheComponents / React Activity in the application (off;
+  only in a component harness).
+
+### Requirements before any Production deployment
+
+- Separate owner approval; Vercel Preview first, with its own
+  environment scope.
+- Integration with OUT-UI-01 by merges only
+  (feature/customer-auth → main → feature/outlet-foundation),
+  then the full AUTH regression on the merged code; the
+  platform pages' Account panel must be decided (see 09-progress
+  AUTH 3.8).
+- Migration compatibility as in AUTH-01 (AUTH adds no
+  migration; OUTLET 16/17 apply first on the test project).
+- BETTER_AUTH_SECRET set and identical on every instance (it
+  keys the view binding); rotating it ends sessions and
+  bindings.
+- Trusted origins of the Preview and Production domains; the
+  local preview origin is never trusted on Vercel.
+- Hosted rate-limit policy (Stage 1.3) decided.
+- Acceptance on Preview from a computer and a real iPhone
+  (Safari), including the BLOCKED items above.
+- Rollback plan.

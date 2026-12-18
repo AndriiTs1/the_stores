@@ -15,6 +15,7 @@ import { createInterface } from "node:readline";
 import nextEnv from "@next/env";
 import {
   assertDatabaseOperation,
+  localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 import {
   createCustomerHttpTestFixture,
@@ -51,7 +52,7 @@ nextEnv.loadEnvConfig(process.cwd(), true, {
 
 try {
   // The existing guard, before anything can be written.
-  assertDatabaseOperation(process.env, "development");
+  assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 } catch (error) {
   console.error(error instanceof Error ? error.message : "UNSAFE_DATABASE");
   process.exit(1);

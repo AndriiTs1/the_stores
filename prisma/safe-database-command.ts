@@ -1,7 +1,11 @@
 import "dotenv/config";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { databaseOperationRefusal } from "./database-environment-guard";
+import {
+  CUSTOMER_AUTH_TEST,
+  databaseOperationRefusal,
+  localDatabaseEnvironment,
+} from "./database-environment-guard";
 
 const commands: Record<string, string[]> = {
   migrate: ["migrate", "dev"],
@@ -20,9 +24,17 @@ if (
   process.exit(1);
 }
 
+const target = localDatabaseEnvironment(process.env);
+
+// The customer-auth test database only takes reviewed migrations: no migrate dev (it may reset) and no studio.
+if (target === CUSTOMER_AUTH_TEST && command !== "deploy") {
+  console.error("DATABASE_COMMAND_FORBIDDEN");
+  process.exit(1);
+}
+
 const refusal = databaseOperationRefusal(
   process.env,
-  "development",
+  target,
 );
 
 if (refusal) {

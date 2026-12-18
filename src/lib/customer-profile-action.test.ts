@@ -28,15 +28,30 @@ afterEach(() => {
 });
 
 describe("Customer profile server action", () => {
+  it("reports a form rendered for another session as SESSION_CHANGED", async () => {
+    mocks.save.mockRejectedValue(new Error("VIEW_SESSION_MISMATCH"));
+
+    await expect(saveCustomerProfileAction({}, "stale-binding"))
+      .resolves.toEqual({ ok: false, code: "SESSION_CHANGED" });
+  });
+
+  it("does not expose an unavailable session as a special case", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.save.mockRejectedValue(new Error("SESSION_UNAVAILABLE"));
+
+    await expect(saveCustomerProfileAction({}, "page-binding"))
+      .resolves.toEqual({ ok: false, code: "SAVE_FAILED" });
+  });
+
   it("returns success only after persistence succeeds", async () => {
     const input = { firstName: "Test" };
 
     mocks.save.mockResolvedValue({ ok: true });
 
-    await expect(saveCustomerProfileAction(input))
+    await expect(saveCustomerProfileAction(input, "page-binding"))
       .resolves.toEqual({ ok: true });
 
-    expect(mocks.save).toHaveBeenCalledExactlyOnceWith(input);
+    expect(mocks.save).toHaveBeenCalledExactlyOnceWith(input, "page-binding");
   });
 
   it.each([
@@ -48,7 +63,7 @@ describe("Customer profile server action", () => {
       code,
     });
 
-    await expect(saveCustomerProfileAction({}))
+    await expect(saveCustomerProfileAction({}, "page-binding"))
       .resolves.toEqual({
         ok: false,
         code,
@@ -61,7 +76,7 @@ describe("Customer profile server action", () => {
   ])("handles authorization error %s", async (code) => {
     mocks.save.mockRejectedValue(new Error(code));
 
-    await expect(saveCustomerProfileAction({}))
+    await expect(saveCustomerProfileAction({}, "page-binding"))
       .resolves.toEqual({
         ok: false,
         code,
@@ -76,7 +91,7 @@ describe("Customer profile server action", () => {
       new Error("INTERNAL_DATABASE_DETAILS"),
     );
 
-    await expect(saveCustomerProfileAction({}))
+    await expect(saveCustomerProfileAction({}, "page-binding"))
       .resolves.toEqual({
         ok: false,
         code: "SAVE_FAILED",
@@ -93,7 +108,7 @@ describe("Customer profile server action", () => {
 
     mocks.save.mockRejectedValue("UNEXPECTED_FAILURE");
 
-    await expect(saveCustomerProfileAction({}))
+    await expect(saveCustomerProfileAction({}, "page-binding"))
       .resolves.toEqual({
         ok: false,
         code: "SAVE_FAILED",

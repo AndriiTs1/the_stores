@@ -1,4 +1,5 @@
 import { User } from "@phosphor-icons/react/dist/ssr";
+import { AccountSignOutButton } from "@/components/account-sign-out";
 import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { getAccountPanelState } from "@/lib/account-panel-state";
 import { isRegistrationPreviewVisible } from "@/lib/registration-preview";
@@ -102,13 +103,20 @@ export async function AccountPanelEntry({
           )}
         </>
       ) : state === "AUTHORIZED" ? (
-        <Link
-          href={href}
-          prefetch={false}
-          className={`${buttonClass} btn-accent`}
-        >
-          {t.account}
-        </Link>
+        <>
+          <Link
+            href={href}
+            prefetch={false}
+            className={`${buttonClass} btn-accent`}
+          >
+            {t.account}
+          </Link>
+          <AccountSignOutButton
+            locale={locale}
+            redirectTo={href}
+            className={`${buttonClass} btn-ghost`}
+          />
+        </>
       ) : (
         <>
           <p className="text-center text-sm font-medium">

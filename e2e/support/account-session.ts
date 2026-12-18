@@ -53,11 +53,14 @@ export type Bridge = Awaited<ReturnType<typeof startBridge>>;
 
 export const ORIGIN = "http://localhost:3000";
 
-/** Starts the tsx bridge and waits until its environment checks passed. */
-export async function startBridge() {
+/**
+ * Starts a tsx bridge and waits until its environment checks passed: the DEV customer bridge by default, or
+ * e2e/support/customer-auth-bridge.mts (the SIGN OUT tests on customer-auth-test).
+ */
+export async function startBridge(script = "e2e/support/customer-test-bridge.mts") {
   const child: ChildProcess = spawn(
     "node_modules/.bin/tsx",
-    ["e2e/support/customer-test-bridge.mts"],
+    [script],
     { stdio: ["pipe", "pipe", "inherit"], env: process.env },
   );
 
