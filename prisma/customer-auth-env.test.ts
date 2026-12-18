@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DATABASE_HOSTS } from "./database-environment-guard";
-import { prepareCustomerAuthEnv } from "./customer-auth-env";
+import { GUARDED_ENV_FILES, prepareCustomerAuthEnv, prepareGuardedEnv } from "./customer-auth-env";
 
 const AUTH_HOST = DATABASE_HOSTS["customer-auth-test"];
 const authUrl = (host: string = AUTH_HOST) =>
@@ -59,5 +59,34 @@ describe("customer-auth environment wrapper", () => {
   it("keeps the hosted and production-runtime refusals", () => {
     expect(run(file(), { VERCEL_ENV: "preview" })).toEqual({ ok: false, code: "HOSTED_DATABASE_OPERATION_FORBIDDEN" });
     expect(run(file(), { NODE_ENV: "production" })).toEqual({ ok: false, code: "PRODUCTION_RUNTIME_FORBIDDEN" });
+  });
+});
+
+describe("wrapper for the integration preview database", () => {
+  const PREVIEW_HOST = DATABASE_HOSTS["integration-preview"];
+  const previewUrl = `postgresql://user:fake-secret@${PREVIEW_HOST}/neondb?sslmode=verify-full&channel_binding=require`;
+  const previewFile = (url = previewUrl, marker = "integration-preview") =>
+    `THE_STORES_DATABASE_TARGET=${marker}\nDATABASE_URL=${url}\n`;
+  const runPreview = (contents: string | null, mode = 0o100600) =>
+    prepareGuardedEnv({ contents, mode, processEnv: {}, target: "integration-preview" });
+
+  it("has its own file", () => {
+    expect(GUARDED_ENV_FILES["integration-preview"]).toBe(".env.integration-preview.local");
+    expect(GUARDED_ENV_FILES["customer-auth-test"]).toBe(".env.customer-auth.local");
+  });
+
+  it("builds the environment for its own database only", () => {
+    expect(runPreview(previewFile())).toEqual({
+      ok: true,
+      env: { THE_STORES_DATABASE_TARGET: "integration-preview", DATABASE_URL: previewUrl },
+    });
+    expect(runPreview(previewFile(authUrl()))).toEqual({ ok: false, code: "DATABASE_ENVIRONMENT_MISMATCH" });
+    expect(runPreview(previewFile(previewUrl, "customer-auth-test")))
+      .toEqual({ ok: false, code: "DATABASE_TARGET_MARKER_REQUIRED" });
+    expect(runPreview(previewFile(), 0o100644)).toEqual({ ok: false, code: "CUSTOMER_AUTH_ENV_FILE_PERMISSIONS" });
+  });
+
+  it("the customer-auth wrapper never opens it", () => {
+    expect(run(previewFile(previewUrl, "customer-auth-test"))).toEqual({ ok: false, code: "DATABASE_ENVIRONMENT_MISMATCH" });
   });
 });

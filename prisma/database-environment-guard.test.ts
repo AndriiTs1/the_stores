@@ -302,3 +302,56 @@ describe("customer-auth test database", () => {
     expect(localDatabaseEnvironment(marker)).toBe("customer-auth-test");
   });
 });
+
+describe("integration preview database (branch integration-preview)", () => {
+  const PREVIEW_HOST = DATABASE_HOSTS["integration-preview"];
+  const url = (host: string = PREVIEW_HOST) =>
+    `postgresql://user:fake-secret@${host}/neondb?sslmode=verify-full&channel_binding=require`;
+  const marker = { THE_STORES_DATABASE_TARGET: "integration-preview" };
+
+  it("is its own database, distinct from every other one", () => {
+    expect(classifyDatabase(url())).toBe("integration-preview");
+    const others = Object.entries(DATABASE_HOSTS).filter(([name]) => name !== "integration-preview");
+    for (const [, host] of others) expect(host).not.toBe(PREVIEW_HOST);
+  });
+
+  it("only with its own marker and host", () => {
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: url() }, "integration-preview")).toBeNull();
+    expect(databaseOperationRefusal({ DATABASE_URL: url() }, "integration-preview"))
+      .toBe("DATABASE_TARGET_MARKER_REQUIRED");
+    expect(databaseOperationRefusal(
+      { THE_STORES_DATABASE_TARGET: "customer-auth-test", DATABASE_URL: url() }, "integration-preview",
+    )).toBe("DATABASE_TARGET_MARKER_REQUIRED");
+  });
+
+  it("its marker never reaches another database, and the customer-auth marker never reaches it", () => {
+    for (const name of ["production", "preview", "development", "test", "customer-auth-test"] as const) {
+      expect(databaseOperationRefusal({ ...marker, DATABASE_URL: url(DATABASE_HOSTS[name]) }, "integration-preview"))
+        .not.toBeNull();
+    }
+    expect(databaseOperationRefusal(
+      { THE_STORES_DATABASE_TARGET: "customer-auth-test", DATABASE_URL: url() }, "customer-auth-test",
+    )).toBe("DATABASE_ENVIRONMENT_MISMATCH");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: url() }, "development"))
+      .toBe("DATABASE_TARGET_MARKER_MISMATCH");
+  });
+
+  it("a direct connection with channel binding only; never hosted or in production", () => {
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: url(PREVIEW_HOST.replace(/^(ep-[^.]+)\./, "$1-pooler.")) }, "integration-preview",
+    )).toBe("DATABASE_POOLER_FORBIDDEN");
+    expect(databaseOperationRefusal(
+      { ...marker, DATABASE_URL: `postgresql://u:p@${PREVIEW_HOST}/neondb?sslmode=verify-full` }, "integration-preview",
+    )).toBe("DATABASE_CHANNEL_BINDING_INVALID");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: url().replace("verify-full", "require") }, "integration-preview"))
+      .toBe("DATABASE_TLS_REQUIRED");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: url(), VERCEL_ENV: "preview" }, "integration-preview"))
+      .toBe("HOSTED_DATABASE_OPERATION_FORBIDDEN");
+    expect(databaseOperationRefusal({ ...marker, DATABASE_URL: url(), NODE_ENV: "production" }, "integration-preview"))
+      .toBe("PRODUCTION_RUNTIME_FORBIDDEN");
+  });
+
+  it("local operations choose it only by its marker", () => {
+    expect(localDatabaseEnvironment(marker)).toBe("integration-preview");
+  });
+});
