@@ -4,10 +4,18 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { syncDemoCatalog } from "./demo-catalog";
 import { demoProductImages } from "./demo-photos";
 import { DEMO_SLUG, demoStoreTexts } from "./demo-store";
-import { databaseOperationRefusal } from "./database-environment-guard";
+import {
+  DATABASE_TARGET_VARIABLE,
+  databaseOperationRefusal,
+  INTEGRATION_PREVIEW,
+} from "./database-environment-guard";
 
-// Before connecting: the seed wipes the demo store and must never touch the production database.
-const refusal = databaseOperationRefusal(process.env, "development");
+// Before connecting: the seed wipes the demo store and must never touch the production database. It runs on the
+// development database, or with its marker on the integration Preview's database (synthetic demo catalog only).
+const refusal = databaseOperationRefusal(
+  process.env,
+  process.env[DATABASE_TARGET_VARIABLE] === INTEGRATION_PREVIEW ? INTEGRATION_PREVIEW : "development",
+);
 if (refusal) {
   console.error(`Seed refused: ${refusal}.`);
   process.exit(1);

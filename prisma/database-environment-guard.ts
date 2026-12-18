@@ -16,6 +16,10 @@ export const DATABASE_HOSTS = {
   // Separate Neon project the-stores-customer-auth-test (damp-recipe-35263612): synthetic customer-auth data only.
   "customer-auth-test":
     "ep-plain-firefly-bh2d5gln.c-10.eu-central-1.aws.neon.tech",
+  // Branch integration-preview of that project (2026-12-18): the Vercel Preview of integration/out-ui-01-auth only,
+  // synthetic data only (its own password; the test branch is unchanged).
+  "integration-preview":
+    "ep-odd-lake-bhvpppzc.c-10.eu-central-1.aws.neon.tech",
 } as const;
 
 /**
@@ -24,11 +28,16 @@ export const DATABASE_HOSTS = {
  */
 export const DATABASE_TARGET_VARIABLE = "THE_STORES_DATABASE_TARGET";
 export const CUSTOMER_AUTH_TEST = "customer-auth-test";
+export const INTEGRATION_PREVIEW = "integration-preview";
+
+/** Databases reached only with their own marker, by a direct connection with channel binding (no pooler). */
+const MARKED_TARGETS: readonly string[] = [CUSTOMER_AUTH_TEST, INTEGRATION_PREVIEW];
 
 export type GuardedDatabaseEnvironment =
   | "development"
   | "test"
-  | typeof CUSTOMER_AUTH_TEST;
+  | typeof CUSTOMER_AUTH_TEST
+  | typeof INTEGRATION_PREVIEW;
 
 export type DatabaseEnvironment =
   | "development"
@@ -36,6 +45,7 @@ export type DatabaseEnvironment =
   | "preview"
   | "production"
   | typeof CUSTOMER_AUTH_TEST
+  | typeof INTEGRATION_PREVIEW
   | "unknown";
 
 type Environment = Record<string, string | undefined>;
@@ -72,17 +82,20 @@ export function classifyDatabase(
 
   if (host === DATABASE_HOSTS.test) return "test";
   if (host === DATABASE_HOSTS[CUSTOMER_AUTH_TEST]) return CUSTOMER_AUTH_TEST;
+  if (host === DATABASE_HOSTS[INTEGRATION_PREVIEW]) return INTEGRATION_PREVIEW;
 
   return "unknown";
 }
 
-/** The database a local operation must target: the customer-auth test database with the marker, else development. */
+/**
+ * The database a local operation must target: the customer-auth test database or the integration preview database
+ * with their marker, else development.
+ */
 export function localDatabaseEnvironment(
   env: Environment,
-): "development" | typeof CUSTOMER_AUTH_TEST {
-  return env[DATABASE_TARGET_VARIABLE] === CUSTOMER_AUTH_TEST
-    ? CUSTOMER_AUTH_TEST
-    : "development";
+): "development" | typeof CUSTOMER_AUTH_TEST | typeof INTEGRATION_PREVIEW {
+  const marker = env[DATABASE_TARGET_VARIABLE];
+  return marker === CUSTOMER_AUTH_TEST || marker === INTEGRATION_PREVIEW ? marker : "development";
 }
 
 export function databaseOperationRefusal(
@@ -111,12 +124,12 @@ export function databaseTargetRefusal(
 ): string | null {
   const marker = env[DATABASE_TARGET_VARIABLE];
 
-  if (expected === CUSTOMER_AUTH_TEST) {
-    if (marker !== CUSTOMER_AUTH_TEST) {
+  if (MARKED_TARGETS.includes(expected)) {
+    if (marker !== expected) {
       return "DATABASE_TARGET_MARKER_REQUIRED";
     }
   } else if (marker) {
-    // A customer-auth run never reaches the development or test databases.
+    // A customer-auth or integration-preview run never reaches the development or test databases.
     return "DATABASE_TARGET_MARKER_MISMATCH";
   }
 
@@ -172,7 +185,7 @@ export function databaseTargetRefusal(
     return "DATABASE_CHANNEL_BINDING_INVALID";
   }
 
-  if (expected === CUSTOMER_AUTH_TEST) {
+  if (MARKED_TARGETS.includes(expected)) {
     // Direct connection with channel binding only (no pgbouncer: session locks, AR-OUT-2.4-1).
     if (binding.length !== 1) return "DATABASE_CHANNEL_BINDING_INVALID";
     if (url.hostname.toLowerCase().includes("-pooler.")) return "DATABASE_POOLER_FORBIDDEN";

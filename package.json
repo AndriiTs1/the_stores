@@ -15,6 +15,7 @@
     "db:update-demo": "tsx prisma/update-demo.ts",
     "db:studio": "tsx prisma/safe-database-command.ts studio",
     "with-customer-auth-env": "tsx scripts/with-customer-auth-env.mts",
+    "with-integration-preview-env": "tsx scripts/with-customer-auth-env.mts --target=integration-preview",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:e2e": "playwright test"

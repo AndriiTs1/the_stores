@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   CUSTOMER_AUTH_TEST,
   databaseOperationRefusal,
+  INTEGRATION_PREVIEW,
   localDatabaseEnvironment,
 } from "./database-environment-guard";
 
@@ -26,8 +27,9 @@ if (
 
 const target = localDatabaseEnvironment(process.env);
 
-// The customer-auth test database only takes reviewed migrations: no migrate dev (it may reset) and no studio.
-if (target === CUSTOMER_AUTH_TEST && command !== "deploy") {
+// The customer-auth test and integration preview databases only take reviewed migrations: no migrate dev (it may
+// reset) and no studio.
+if ((target === CUSTOMER_AUTH_TEST || target === INTEGRATION_PREVIEW) && command !== "deploy") {
   console.error("DATABASE_COMMAND_FORBIDDEN");
   process.exit(1);
 }
