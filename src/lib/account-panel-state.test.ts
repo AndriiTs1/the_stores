@@ -11,7 +11,9 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 
-import { getAccountPanelState, getAccountView, requireCustomerForView, viewBelongsToSession } from "./account-panel-state";
+import { checkAccountView, getAccountPanelState, getAccountView, requireCustomerForView } from "./account-panel-state";
+
+const viewBelongsToSession = async (binding: unknown) => (await checkAccountView(binding)).match;
 
 const customer = (id: string, emailVerified = true) => ({
   user: { id: `user-${id}`, email: `${id}@example.invalid`, emailVerified },
@@ -120,6 +122,44 @@ describe("account view of the request's session", () => {
       mocks.getSession.mockClear();
       await requireCustomerForView(binding);
       expect(mocks.getSession).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("checkAccountView (the page guard's check)", () => {
+    it("reads the session without a refresh; page renders keep the existing (refreshing) read", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      expect(mocks.getSession).toHaveBeenLastCalledWith({ headers: expect.any(Headers) });
+      expect(await checkAccountView(binding)).toEqual({ state: "AUTHORIZED", match: true });
+      expect(mocks.getSession).toHaveBeenLastCalledWith({
+        headers: expect.any(Headers),
+        query: { disableRefresh: true },
+      });
+    });
+
+    it("never reuses another read: one own read per check", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      mocks.getSession.mockClear();
+      await checkAccountView(binding);
+      await checkAccountView(binding);
+      expect(mocks.getSession).toHaveBeenCalledTimes(2);
+      for (const call of mocks.getSession.mock.calls) expect(call[0].query).toEqual({ disableRefresh: true });
+    });
+
+    it("guest, another customer, a renewed session and an unreadable session: no match", async () => {
+      mocks.getSession.mockResolvedValue(customer("a"));
+      const { binding } = await getAccountView();
+      mocks.getSession.mockResolvedValue(null);
+      expect(await checkAccountView(binding)).toEqual({ state: "GUEST", match: false });
+      mocks.getSession.mockResolvedValue(customer("b"));
+      expect(await checkAccountView(binding)).toEqual({ state: "AUTHORIZED", match: false });
+      mocks.getSession.mockResolvedValue({ ...customer("a"), session: { id: "session-a-renewed", token: "t", userId: "user-a" } });
+      expect(await checkAccountView(binding)).toEqual({ state: "AUTHORIZED", match: false });
+      const logger = vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.getSession.mockRejectedValue(new Error("db down"));
+      expect(await checkAccountView(binding)).toEqual({ state: "LOAD_FAILED", match: false });
+      logger.mockRestore();
     });
   });
 });

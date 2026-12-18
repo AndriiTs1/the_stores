@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import {
-  browserGuardEnv,
-  createSessionGuard,
-  type GuardPhase,
-  type SessionState,
-} from "@/lib/account-session-guard";
+import { browserGuardEnv, createSessionGuard, type GuardPhase, type SessionState } from "@/lib/account-session-guard";
 import type { AuthLocale } from "@/lib/i18n-auth";
 import { getSignOutMessages, type SignOutMessages } from "@/lib/i18n-sign-out";
 
-/** One guard per document; the layout starts it, personal content on any page follows it. */
+/** One guard per document; the layout starts it, personal content on any page registers its own showing. */
 const guard = createSessionGuard(browserGuardEnv(flushSync));
 
 /** In the storefront layout: guards pages rendered with a session (tab sync, back/forward cache, tab return). */
@@ -36,17 +31,7 @@ export function PersonalContentView({
       {t.checking}
     </p>
   );
-  // Same element in both phases, so hiding for a tab switch keeps the form and its unsaved input.
-  if (phase === "shown" || phase === "verifying") {
-    return (
-      <>
-        {phase === "verifying" && status}
-        <div hidden={phase === "verifying"}>{children}</div>
-      </>
-    );
-  }
-  if (phase === "checking") return status;
-  return (
+  const failed = (
     <div className="space-y-4 py-12 text-center">
       <p role="alert" className="text-sm leading-relaxed">
         {t.checkFailed}
@@ -56,17 +41,68 @@ export function PersonalContentView({
       </button>
     </div>
   );
+  // Same element while shown, verifying and held, so hiding keeps the form and its unsaved input; hidden and inert:
+  // not visible, not in the accessibility tree, not focusable or editable.
+  if (phase === "shown" || phase === "verifying" || phase === "held") {
+    const hidden = phase !== "shown";
+    return (
+      <>
+        {phase === "verifying" && status}
+        {phase === "held" && failed}
+        <div hidden={hidden} inert={hidden}>
+          {children}
+        </div>
+      </>
+    );
+  }
+  return phase === "checking" ? status : failed;
 }
 
+const noSubscription = () => () => {};
+
 /**
- * Personal data (name, email, address): visible only while the guard has it confirmed. Across a tab switch it is
- * hidden but kept; for the back/forward cache, another session or an unconfirmed check it is unmounted, so the
- * page holds none of it.
+ * Personal data (name, email, address): visible only while the server has confirmed this very showing of it
+ * (lib/account-session-guard.ts). A new binding is a new showing (keyed), never inheriting a confirmation.
  */
-export function PersonalContent({ locale, children }: { locale: AuthLocale; children: ReactNode }) {
-  const phase = useSyncExternalStore(guard.subscribe, guard.getPhase, () => "shown" as const);
+export function PersonalContent({
+  locale,
+  binding,
+  children,
+}: {
+  locale: AuthLocale;
+  binding: string | null;
+  children: ReactNode;
+}) {
   return (
-    <PersonalContentView phase={phase} t={getSignOutMessages(locale)} onRetry={() => void guard.retry()}>
+    <GuardedShowing key={binding ?? ""} locale={locale} binding={binding}>
+      {children}
+    </GuardedShowing>
+  );
+}
+
+function GuardedShowing({
+  locale,
+  binding,
+  children,
+}: {
+  locale: AuthLocale;
+  binding: string | null;
+  children: ReactNode;
+}) {
+  // True while rendering on the server and while hydrating its markup; false for a client-side mount.
+  const hydrating = useSyncExternalStore(noSubscription, () => false, () => true);
+  const [view] = useState(() => guard.view(binding, hydrating));
+  // The server's markup is hidden too (verifying): nothing shows before hydration and the guard's confirmation.
+  const phase = useSyncExternalStore(view.subscribe, view.getPhase, () => "verifying" as const);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const stop = view.mount();
+    // Re-read the phase before the browser paints (a reconnection may reveal markup rendered while confirmed).
+    rerender();
+    return stop;
+  }, [view]);
+  return (
+    <PersonalContentView phase={phase} t={getSignOutMessages(locale)} onRetry={() => void view.retry()}>
       {children}
     </PersonalContentView>
   );

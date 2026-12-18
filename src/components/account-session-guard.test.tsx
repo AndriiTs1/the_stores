@@ -25,8 +25,23 @@ describe("PersonalContentView", () => {
     );
     expect(html).toContain('role="status"');
     expect(html).toContain(t.checking);
-    expect(html).toContain('<div hidden="">');
-    expect(html.indexOf('<div hidden="">')).toBeLessThan(html.indexOf("SyntheticCustomer"));
+    expect(html).toContain('<div hidden="" inert="">');
+    expect(html.indexOf('<div hidden="" inert="">')).toBeLessThan(html.indexOf("SyntheticCustomer"));
+  });
+
+  it.each(locales)("held (%s): hidden and inert (unsaved input kept), an alert and an enabled retry", (locale) => {
+    const t = getSignOutMessages(locale);
+    const html = renderToStaticMarkup(
+      <PersonalContentView phase="held" t={t}>
+        {PII}
+      </PersonalContentView>,
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(t.checkFailed);
+    expect(html).toContain(`>${t.retry}</button>`);
+    expect(html).not.toContain('role="status"');
+    expect(html).toContain('<div hidden="" inert="">');
+    expect(html.indexOf('<div hidden="" inert="">')).toBeLessThan(html.indexOf("SyntheticCustomer"));
   });
 
   it("shown and verifying use the same element, so React keeps the form mounted", () => {
@@ -65,10 +80,31 @@ describe("PersonalContentView", () => {
 });
 
 describe("server render", () => {
-  it.each(locales)("PersonalContent (%s) renders the content: normal navigation is unchanged", (locale) => {
-    expect(renderToStaticMarkup(<PersonalContent locale={locale}>{PII}</PersonalContent>)).toContain(
-      "SyntheticCustomer",
+  it.each(locales)("PersonalContent (%s): the server's markup is hidden and inert until confirmed, with a status", (locale) => {
+    const t = getSignOutMessages(locale);
+    const html = renderToStaticMarkup(
+      <PersonalContent locale={locale} binding="salt.mac">
+        {PII}
+      </PersonalContent>,
     );
+    expect(html).toBe(
+      renderToStaticMarkup(
+        <PersonalContentView phase="verifying" t={t}>
+          {PII}
+        </PersonalContentView>,
+      ),
+    );
+    expect(html).toContain(t.checking);
+    expect(html.indexOf('<div hidden="" inert="">')).toBeLessThan(html.indexOf("SyntheticCustomer"));
+  });
+
+  it("the binding is not written into the markup", () => {
+    const html = renderToStaticMarkup(
+      <PersonalContent locale="de" binding="salt.mac">
+        {PII}
+      </PersonalContent>,
+    );
+    expect(html).not.toContain("salt.mac");
   });
 
   it("AccountSessionSync renders nothing", () => {

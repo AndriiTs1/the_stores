@@ -5,9 +5,12 @@ const mocks = vi.hoisted(() => ({
   state: vi.fn<() => Promise<AccountPanelState>>(),
   belongs: vi.fn<(binding: unknown) => Promise<boolean>>(),
 }));
+// One read without refresh (checkAccountView), modelled here as the state plus the binding's match.
 vi.mock("@/lib/account-panel-state", () => ({
-  getAccountPanelState: mocks.state,
-  viewBelongsToSession: mocks.belongs,
+  checkAccountView: async (binding: unknown) => {
+    const state = await mocks.state();
+    return { state, match: state === "LOAD_FAILED" ? false : await mocks.belongs(binding) };
+  },
 }));
 
 import { dynamic, GET } from "./route";

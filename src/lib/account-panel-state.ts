@@ -23,33 +23,40 @@ type AccountSession = {
   customer: { userId: string; email: string } | null;
 };
 
-const getAccountSession = cache(
-  async (): Promise<AccountSession> => {
-    try {
-      const session = await auth.api.getSession({
-        headers: await headers(),
-      });
-      const access = resolveCustomerAccess(session?.user ?? null);
+/**
+ * One read of the request's session. `refresh: false` is the session check (/api/account/session): Better Auth's
+ * disableRefresh, so a check never extends the session (no expiresAt/updatedAt update). An expired session is
+ * still removed by Better Auth on any read.
+ */
+async function readAccountSession({ refresh }: { refresh: boolean }): Promise<AccountSession> {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+      ...(refresh ? {} : { query: { disableRefresh: true } }),
+    });
+    const access = resolveCustomerAccess(session?.user ?? null);
 
-      if (access.allowed) {
-        return {
-          state: "AUTHORIZED",
-          sessionId: session!.session.id,
-          customer: { userId: access.userId, email: access.email },
-        };
-      }
-
-      if (access.reason === "EMAIL_NOT_VERIFIED") {
-        return { state: "EMAIL_NOT_VERIFIED", sessionId: session!.session.id, customer: null };
-      }
-
-      return { state: "GUEST", sessionId: null, customer: null };
-    } catch {
-      console.error("[account-panel] Unable to resolve customer access");
-      return { state: "LOAD_FAILED", sessionId: null, customer: null };
+    if (access.allowed) {
+      return {
+        state: "AUTHORIZED",
+        sessionId: session!.session.id,
+        customer: { userId: access.userId, email: access.email },
+      };
     }
-  },
-);
+
+    if (access.reason === "EMAIL_NOT_VERIFIED") {
+      return { state: "EMAIL_NOT_VERIFIED", sessionId: session!.session.id, customer: null };
+    }
+
+    return { state: "GUEST", sessionId: null, customer: null };
+  } catch {
+    console.error("[account-panel] Unable to resolve customer access");
+    return { state: "LOAD_FAILED", sessionId: null, customer: null };
+  }
+}
+
+/** Page renders and writes: the session as the existing policy reads it (and refreshes it), once per request. */
+const getAccountSession = cache(() => readAccountSession({ refresh: true }));
 
 /**
  * Resolve the mobile account presentation state
@@ -76,14 +83,18 @@ export const getAccountView = cache(
   },
 );
 
-/** Whether a page's binding belongs to the session of this request. False without a session or on any doubt. */
-export async function viewBelongsToSession(binding: unknown): Promise<boolean> {
-  const { sessionId } = await getAccountSession();
-  if (!sessionId) return false;
+/**
+ * The page guard's check (GET /api/account/session): the current state and whether a page's binding belongs to
+ * this session. Its own read without a refresh, never the request's shared (refreshing) read: a check, also a
+ * periodic one, cannot extend the session. False without a session or on any doubt.
+ */
+export async function checkAccountView(binding: unknown): Promise<{ state: AccountPanelState; match: boolean }> {
+  const { state, sessionId } = await readAccountSession({ refresh: false });
+  if (!sessionId) return { state, match: false };
   try {
-    return matchesViewBinding(await authSecret(), sessionId, binding);
+    return { state, match: matchesViewBinding(await authSecret(), sessionId, binding) };
   } catch {
-    return false;
+    return { state, match: false };
   }
 }
 

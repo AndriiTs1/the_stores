@@ -114,6 +114,8 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     },
   }[locale];
   const accountPath = `${base}/${locale}/account`;
+  // One binding of this render to its session: the guard confirms the showing, a save proves the page (3.8d.3a).
+  const { binding } = await getAccountView();
 
   return (
     <div className="mx-auto w-full max-w-[1200px] md:flex md:flex-1 md:flex-col md:max-w-none">
@@ -131,7 +133,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               {details.title}
             </h2>
           </header>
-        <PersonalContent locale={locale}>
+        <PersonalContent locale={locale} binding={binding}>
         <AccountDetailsForm
           locale={locale}
           countries={getDeliveryMarket(locale).all.map(
@@ -139,7 +141,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           )}
           canSave
           initialValues={profile.values}
-          viewBinding={(await getAccountView()).binding}
+          viewBinding={binding}
           previewNote=""
           labels={{
             contact: details.contact,

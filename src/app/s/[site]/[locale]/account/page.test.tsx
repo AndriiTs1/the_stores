@@ -64,6 +64,12 @@ vi.mock("@/components/account-details-form", () => ({
     }),
 }));
 
+// The guard's showing: records the binding it is confirmed with, renders the content as the server does.
+vi.mock("@/components/account-session-guard", () => ({
+  PersonalContent: ({ binding, children }: { binding: string | null; children: React.ReactNode }) =>
+    React.createElement("div", { "data-guard-binding": binding }, children),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     refresh: vi.fn(),
@@ -314,6 +320,9 @@ describe.each(locales)(
       expect(markup).toContain(
         'data-view-binding="page-binding"',
       );
+      // The guard confirms the showing with the same binding the form saves with: this render's.
+      expect(markup).toContain('data-guard-binding="page-binding"');
+      expect(markup.indexOf('data-guard-binding')).toBeLessThan(markup.indexOf('data-testid="account-details"'));
       expect(markup).not.toContain(
         'data-testid="sign-in"',
       );
