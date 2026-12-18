@@ -18,7 +18,6 @@ import {
 import { MAIN_ID } from "@/components/account-panel";
 import { CartButton, CartCountProvider } from "@/components/cart-count";
 import { FocusOnNavigate } from "@/components/focus-on-navigate";
-import { HeaderHeight } from "@/components/header-height";
 import { ResponsiveHeader } from "@/components/responsive-header";
 import { HomeLink } from "@/components/home-link";
 import { LineSwitcher } from "@/components/line-switcher";
@@ -181,8 +180,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
               )}
               {/* Phone: logo and cart, the search on a second row (navigation is the bottom bar). From md the navigation
                   and languages join the first row; from lg the search too. The 1px bottom line is an inset shadow. */}
-              <header className="sticky top-0 z-40 bg-background shadow-[inset_0_-1px_0_var(--line)]">
-                <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:grid md:grid-cols-2 xl:flex xl:h-[72px] xl:flex-nowrap xl:gap-x-6 xl:py-0" data-tablet-header={store.slug === "demo" ? "true" : undefined}>
+
                   {/* Never truncated: shrinks by breakpoint and wraps to at most two lines on small phones. As wide as
                       the name (the focus ring hugs it); the cart is pushed right by its group's ml-auto. */}
                   <ResponsiveHeader
@@ -191,7 +189,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
 <HomeLink
                     href={`${base}/${locale}`}
                     translate="no"
-                    className="min-w-0 break-words md:col-start-1 md:row-start-1 md:justify-self-start md:whitespace-nowrap rounded font-display text-base font-bold uppercase leading-tight tracking-tight sm:text-lg lg:text-xl xl:shrink-0"
+                    className="min-w-0 break-words md:col-start-1 md:row-start-1 md:justify-self-start md:whitespace-nowrap rounded brand-logo xl:shrink-0"
                   >
                     {store.name}
                   </HomeLink>
@@ -267,9 +265,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                   />
                     }
                   />
-                </div>
-              </header>
-              <HeaderHeight />
+
               {/* Outlet · Neu · Second Story: under the search on phones, under the header above the title from md. */}
               <Suspense>
                 <LineSwitcher
@@ -285,7 +281,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                 {children}
               </StorefrontMain>
 
-              {/* Phones: only the copyright line (the information pages are in the account panel). */}
+              {/* Phones: copyright hidden; information pages remain accessible in the account panel. */}
               <StorefrontFooter
                 base={base}
                 locale={locale}
@@ -325,7 +321,7 @@ export default async function StorefrontLayout({ children, params }: LayoutProps
                     </nav>
                   ))}
                 </div>
-                <p className="container-page py-6 text-xs text-muted">
+                <p className="container-page hidden py-6 text-xs text-muted md:block">
                   © {new Date().getFullYear()} <span className="uppercase">{store.name}</span>
                 </p>
               </StorefrontFooter>

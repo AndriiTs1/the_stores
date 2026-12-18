@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SellContent } from "@/components/sell-content";
 import { getDict } from "@/lib/i18n";
 import { getBase, getStoreAndLocale } from "@/lib/tenant";
 
@@ -14,12 +14,10 @@ export default async function SellPage({ params }: PageProps<"/s/[site]/[locale]
   const base = await getBase();
   const d = getDict(locale);
   return (
-    <div className="mx-auto max-w-xl py-10 text-center sm:py-16">
-      <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{d.sellTitle}</h1>
-      <p className="mt-3 text-muted">{d.sellText}</p>
-      <Link href={`${base}/${locale}`} className="btn btn-accent mt-8">
-        {d.backToShop}
-      </Link>
-    </div>
+    <SellContent
+      d={d}
+      homeHref={`${base}/${locale}`}
+      backLabel={d.backToShop}
+    />
   );
 }

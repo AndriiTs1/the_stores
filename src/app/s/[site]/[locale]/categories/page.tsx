@@ -42,7 +42,7 @@ export default async function CategoriesPage({ params, searchParams }: PageProps
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-black tracking-tight sm:text-3xl">{d.categories}</h1>
+      <h1 className="mb-4 page-title">{d.categories}</h1>
       <ul className="divide-y divide-line border-y border-line">
         {groups.map(({ collection: c, categories }) => {
           const href = `${base}/${locale}/collections/${c.slug}`;

@@ -84,7 +84,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <h1 className="min-w-0 hyphens-auto break-words text-2xl font-black tracking-tight sm:text-3xl">{title}</h1>
+          <h1 className="min-w-0 hyphens-auto break-words page-title">{title}</h1>
           <WishlistButton
             productId={product.id}
             labels={{ add: d.wishlistAdd, remove: d.wishlistRemove }}

@@ -222,7 +222,7 @@ export function CartView({
     <div className="mx-auto grid w-full max-w-[1200px] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,42%)] xl:gap-8">
       <div className="min-w-0">
         <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+          <h1 className="page-title">
             {d.cart}
           </h1>
           <span className="text-sm font-medium text-muted tabular-nums">

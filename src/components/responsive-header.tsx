@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { HeaderHeight } from "@/components/header-height";
 
 import {
   useSyncExternalStore,
@@ -56,7 +57,14 @@ export function ResponsiveHeader({
     ? ["logo", "actions", "search", "navigation"]
     : ["logo", "navigation", "search", "actions"];
 
-  return order.map((key) => (
+  return (
+    <>
+      <header className="sticky top-0 z-40 bg-background shadow-[inset_0_-1px_0_var(--line)]">
+        <div
+          className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:grid md:grid-cols-2 xl:flex xl:h-[72px] xl:flex-nowrap xl:gap-x-6 xl:py-0"
+          data-tablet-header={demo ? "true" : undefined}
+        >
+          {order.map((key) => (
     <div
       key={key}
       data-header-slot={key}
@@ -68,5 +76,10 @@ export function ResponsiveHeader({
     >
       {slots[key]}
     </div>
-  ));
+          ))}
+        </div>
+      </header>
+      <HeaderHeight />
+    </>
+  );
 }

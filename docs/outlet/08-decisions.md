@@ -329,3 +329,110 @@ Digital Studio — approved product media direction.
 Implementation status: PLANNED.
 Detailed architecture and commercial validation pending.
 No production deployment or migration authorized.
+
+## Supplemental decision — Unified mobile customer navigation
+
+**ADR-INDEX-022 — ACCEPTED (concept only)**
+
+Date: 2026-12-18.
+
+Context: OUT-UI-01.
+
+Decision: THE STORES is one platform with three
+commercial directions: New, Outlet and Second Story.
+
+All customer-facing mobile sections reuse one
+existing mobile navigation implementation.
+
+The five navigation entries are:
+
+- Home: common platform entry.
+- Categories: context of the current direction or store.
+- Sell: common entry for selling personal clothing
+  through Second Story.
+- Wishlist: unified customer wishlist.
+- Account: unified customer account and existing side panel.
+
+Constraints:
+
+- Reuse existing working components and business logic.
+- Do not duplicate page implementations.
+- Preserve valid contextual routes and locale.
+- Preserve existing desktop behavior.
+- Exclude administrative interfaces.
+- Preserve Store and Seller isolation.
+- Do not bypass publication or authorization policies.
+- Keep legal information accessible.
+- Do not bind global functionality to a DEMO store.
+- Preserve existing Virtual Styling.
+- Preserve all previously approved security requirements.
+
+Development sequence:
+
+1. Complete shared navigation and common infrastructure.
+2. Complete shared customer services.
+3. Develop specialized functionality for each direction.
+4. Perform integrated platform acceptance.
+
+The exact implementation order of the commercial
+directions requires separate owner approval.
+
+Second Story selling workflows, listings, pricing,
+moderation, payments and seller policies require
+separate architecture and implementation approval.
+
+Implementation status: IN PROGRESS.
+
+This decision does not authorize commercial launch,
+database migrations or Production deployment.
+
+
+## Supplemental decision — Unified cart entry
+
+**ADR-INDEX-023 — ACCEPTED (concept only)**
+
+Date: 2026-12-18.
+
+Context: OUT-UI-01, shared customer header.
+
+Decision: Provide one platform-level cart entry
+for New, Outlet and Second Story.
+
+- Platform route: /{locale}/cart.
+- Reuse ResponsiveHeader, CartButton and CartCountProvider.
+- Display the total quantity of eligible store carts.
+- List independent store carts with valid storefront links.
+- Reuse existing store cart pages and business logic.
+- Preserve independent checkout, orders and payments.
+- Keep mobile language selection in the account panel.
+
+Security and implementation constraints:
+
+- Resolve eligible stores on the server.
+- Reuse existing validated cart cookies and cart services.
+- Preserve Store and Seller isolation.
+- Do not expose unpublished or unauthorized stores.
+- Do not bypass demo read-only restrictions.
+- Do not count a demo alias as a separate source cart.
+- Do not bind the platform cart to a default DEMO store.
+- Do not introduce duplicate cart storage or mutations.
+- Do not assume cross-domain cookie continuity.
+- Keep personalized cart responses out of shared caches.
+- Distinguish empty carts from loading or service errors.
+- Preserve existing storefront URLs and checkout behavior.
+- Exclude administrative interfaces.
+
+Commercial store eligibility requires an approved
+publication and authorization policy.
+
+P2 multi-store checkout remains outside this decision.
+
+Implementation status: PLANNED.
+
+Sources:
+- ADR-INDEX-022.
+- 02-business-rules.md, section 6.3.
+- 10-discovery-architecture.md, routing and cart isolation.
+
+No database migration, commercial launch or
+Production deployment is authorized.

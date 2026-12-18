@@ -56,13 +56,18 @@ export default async function StoreHome({ params, searchParams }: PageProps<"/s/
         />
       )}
       {store.slug === "demo" && (
-        <PlatformHero store={store} locale={locale} base={base} />
+        <PlatformHero
+          locales={store.locales}
+          locale={locale}
+          home={`${base}/${locale}`}
+          lines={await storeLines(store.id)}
+        />
       )}
 
       {/* scroll-mt: the sticky header (two rows on phones) must not cover the heading after the jump. */}
       <section id="selection" aria-labelledby="selection-title" className="scroll-mt-32 md:scroll-mt-24">
         <div className="mb-4 flex items-baseline justify-between gap-4">
-          <h2 id="selection-title" className="min-w-0 text-xl font-bold sm:text-2xl">
+          <h2 id="selection-title" className="min-w-0 section-title">
             {d.ourSelection}
           </h2>
           <Link
@@ -89,7 +94,7 @@ export default async function StoreHome({ params, searchParams }: PageProps<"/s/
 
       {brands.length >= 2 && (
         <section aria-labelledby="brands" className="mt-8 md:mt-12">
-          <h2 id="brands" className="mb-4 text-xl font-bold sm:text-2xl">
+          <h2 id="brands" className="mb-4 section-title">
             {d.brands}
           </h2>
           {/* One row of logos: grey until hovered or focused. Phones scroll sideways; from md up to 6 in the row. */}
