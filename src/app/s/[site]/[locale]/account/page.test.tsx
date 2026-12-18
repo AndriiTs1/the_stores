@@ -147,7 +147,9 @@ async function renderAccount(
     searchParams: Promise.resolve({}),
   });
 
-  return renderToStaticMarkup(element);
+  // The page hands over to the shared server component AccountScreen (async): render what it returns.
+  const screen = element as React.ReactElement<Record<string, unknown>, (props: Record<string, unknown>) => Promise<React.ReactElement>>;
+  return renderToStaticMarkup(await screen.type(screen.props));
 }
 
 function expectRestricted(markup: string) {

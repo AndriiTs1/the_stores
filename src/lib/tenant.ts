@@ -11,14 +11,23 @@ import { isLocale, ogLocale } from "./i18n";
  * <site> is either a store slug ("demo") or a full custom host ("shop.client-domain.ch").
  */
 export const getStore = cache(async (site: string) => {
+  const store = await findStore(site);
+  if (!store) notFound();
+  return store;
+});
+
+/**
+ * The store a page of `site` would show, or null: the same rules as getStore (a store by slug or domain, a demo
+ * storefront only with demo access and never to a server action), for readers that must skip an unknown store
+ * instead of answering 404 (the shared wishlist, api/wishlist).
+ */
+export const findStore = cache(async (site: string) => {
   const key = decodeURIComponent(site).toLowerCase();
   const store = key.includes(".")
     ? (await db.domain.findUnique({ where: { host: key }, include: { store: true } }))?.store
     : await db.store.findUnique({ where: { slug: key } });
   if (store) return store;
-  const demo = isDemoStoreSlug(key) ? await getDemoStore(key) : null;
-  if (!demo) notFound();
-  return demo;
+  return isDemoStoreSlug(key) ? await getDemoStore(key) : null;
 });
 
 /**

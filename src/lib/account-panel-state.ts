@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { resolveCustomerAccess } from "@/lib/customer-access-policy";
@@ -49,7 +50,9 @@ async function readAccountSession({ refresh }: { refresh: boolean }): Promise<Ac
     }
 
     return { state: "GUEST", sessionId: null, customer: null };
-  } catch {
+  } catch (error) {
+    // Next.js's own signals (e.g. "render this per request" during a build) are not failures: hand them back.
+    unstable_rethrow(error);
     console.error("[account-panel] Unable to resolve customer access");
     return { state: "LOAD_FAILED", sessionId: null, customer: null };
   }

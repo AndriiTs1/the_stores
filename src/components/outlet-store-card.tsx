@@ -35,7 +35,7 @@ export function OutletStoreCard({
     "relative isolate flex aspect-[16/10] min-h-24 min-w-0 items-center justify-center overflow-hidden rounded-lg border border-[#e8e6e2] bg-[#faf9f7] p-3 text-center sm:p-4";
 
   const content = (
-    <span className={`max-w-full [overflow-wrap:anywhere] text-[clamp(12px,3.6vw,16px)] uppercase leading-tight text-neutral-950 sm:text-lg xl:text-xl ${
+    <span className={`max-w-full [overflow-wrap:anywhere] text-[clamp(12px,3.6vw,16px)] uppercase leading-tight text-neutral-950 sm:text-lg md:text-[clamp(14px,1.6vw,18px)] xl:text-xl ${
         preview
           ? previewWordmarks[store.name] ??
             "font-display font-bold tracking-tight"

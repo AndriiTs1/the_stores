@@ -1,10 +1,7 @@
 import { notFound } from "next/navigation";
 import { getDict, isLocale } from "@/lib/i18n";
 import { gridLabels } from "@/components/product-grid";
-import { PlatformWishlistContent } from "./content";
-import { wishlistPreviewStores } from "./actions";
-
-export const dynamic = "force-dynamic";
+import { SharedWishlistView } from "@/components/wishlist-view";
 
 export async function generateMetadata({
   params,
@@ -18,6 +15,10 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * The shared wishlist (ADR-INDEX-022): products saved in any store on this host, together. The lists live in this
+ * browser; the cards come from api/wishlist after hydration.
+ */
 export default async function PlatformWishlistPage({
   params,
 }: PageProps<"/[locale]/wishlist">) {
@@ -25,21 +26,22 @@ export default async function PlatformWishlistPage({
   if (!isLocale(locale)) notFound();
 
   const d = getDict(locale);
-  const stores = await wishlistPreviewStores(locale);
 
   return (
     <main className="container-page flex-1 py-6 md:py-10">
       <h1 className="mb-6 page-title">
         {d.wishlist}
       </h1>
-      <PlatformWishlistContent
+      <SharedWishlistView
         locale={locale}
-        stores={stores}
+        browseHref={`/${locale}/outlet`}
         labels={{
           ...gridLabels(d),
           empty: d.wishlistEmpty,
           emptyText: d.wishlistEmptyText,
           browse: d.ourSelection,
+          loadFailed: d.wishlistLoadFailed,
+          retry: d.wishlistRetry,
         }}
       />
     </main>

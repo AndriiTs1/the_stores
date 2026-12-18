@@ -51,9 +51,9 @@ const profileOf = (who: "A" | "B", run: string) => ({
   street: `Street${who} ${run}`,
 });
 
-async function create() {
+async function create(wishlistCatalog: unknown) {
   if (fixture || cleaned) throw new Error("FIXTURE_ALREADY_CREATED");
-  fixture = await createCustomerAuthIntegrationFixture();
+  fixture = await createCustomerAuthIntegrationFixture({ wishlistCatalog: wishlistCatalog === true });
   const f = fixture;
   const profiles = { A: profileOf("A", f.run), B: profileOf("B", f.run) };
 
@@ -78,6 +78,8 @@ async function create() {
     tag: f.tag,
     store: { id: f.store.id, slug: f.store.slug },
     product: { slug: f.product.slug },
+    outlet: { slug: f.outlet.slug, name: f.outlet.name },
+    catalog: f.catalog,
     a: person(f.a),
     b: person(f.b),
     staff: person(f.staff),
@@ -153,7 +155,7 @@ async function shutdown(code: number) {
 }
 
 const commands: Record<string, (request: Record<string, unknown>) => Promise<unknown>> = {
-  create: () => create(),
+  create: (request) => create(request.wishlistCatalog),
   sessions: (request) => sessions(request.who),
   sessionExists: (request) => sessionExists(request.token),
   endSessions: (request) => endSessions(request.who, request.how),

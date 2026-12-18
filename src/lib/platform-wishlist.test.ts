@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readPlatformWishlist } from "./platform-wishlist";
+import {
+  parseWishlistItems,
+  PLATFORM_WISHLIST_REQUEST_LIMIT,
+  readPlatformWishlist,
+  wishlistQuery,
+} from "./platform-wishlist";
 import { MAX_ITEMS } from "./wishlist";
 
 function storage(entries: Record<string, string>): Storage {
@@ -91,5 +96,28 @@ describe("platform wishlist", () => {
 
     expect(data.getItem("merkliste:demo")).toBe(raw);
     expect(data.length).toBe(1);
+  });
+});
+
+describe("shared wishlist lookup (api/wishlist query)", () => {
+  it("round-trips every store's list in order", () => {
+    const groups = [
+      { storeSlug: "avenue", ids: ["a1", "a2"] },
+      { storeSlug: "demo", ids: ["d1"] },
+    ];
+    const params = new URLSearchParams(wishlistQuery(groups, "fr"));
+    expect(params.get("locale")).toBe("fr");
+    expect(parseWishlistItems(params.getAll("items"))).toEqual(groups);
+  });
+
+  it("drops malformed items and invalid slugs; keeps ids with colons whole", () => {
+    expect(parseWishlistItems([":x", "noid", "Bad Slug:1", "../x:1", "shop:id:with:colons", "shop:"])).toEqual([
+      { storeSlug: "shop", ids: ["id:with:colons"] },
+    ]);
+  });
+
+  it("never asks for more than the request limit", () => {
+    const items = Array.from({ length: 250 }, (_, i) => `shop:p${i}`);
+    expect(parseWishlistItems(items)[0].ids).toHaveLength(PLATFORM_WISHLIST_REQUEST_LIMIT);
   });
 });

@@ -70,7 +70,10 @@ export async function customerAuthFetch(url: string, init: RequestInit = {}): Pr
  * exactly these records (and what the tests did with them: sessions, orders of the synthetic store, throttle and
  * rate-limit rows created during the run), checking identities first. Never copies real data, never seeds.
  */
-export async function createCustomerAuthIntegrationFixture() {
+export async function createCustomerAuthIntegrationFixture({
+  /** Also a second product in the store and an Outlet store with two products (the shared wishlist tests). */
+  wishlistCatalog = false,
+}: { wishlistCatalog?: boolean } = {}) {
   const allowed = () => {
     if (
       process.env.RUN_CUSTOMER_AUTH_INTEGRATION_TESTS !== "1" ||
@@ -128,6 +131,15 @@ export async function createCustomerAuthIntegrationFixture() {
   };
   const store = { id: ids.store, slug: removal.storeSlug, name: removal.storeName };
   const product = { id: ids.product, slug: `item-${run}` };
+  const outlet = {
+    id: randomUUID(),
+    seller: randomUUID(),
+    location: randomUUID(),
+    slug: removal.outletSlug,
+    name: removal.outletName,
+  };
+  /** The wishlist catalog's further products (wishlistCatalog only), with their store. */
+  const catalog: { storeSlug: string; id: string; slug: string }[] = [];
 
   const cleanup = once(removal.remove);
 
@@ -167,13 +179,58 @@ export async function createCustomerAuthIntegrationFixture() {
       });
       await tx.inventoryLevel.create({ data: { variantId: ids.variant, locationId: ids.location, quantity: 5 } });
       await tx.storeMembership.create({ data: { userId: staff.id, storeId: store.id, role: "STAFF" } });
+      if (wishlistCatalog) {
+        const addProduct = async (storeId: string, sellerId: string, locationId: string, slug: string, name: string) => {
+          const productId = randomUUID();
+          const variantId = randomUUID();
+          await tx.product.create({
+            data: {
+              id: productId,
+              storeId,
+              sellerId,
+              slug,
+              status: "ACTIVE",
+              title: { de: `${name} ${tag}`, fr: `${name} ${tag}`, it: `${name} ${tag}`, en: `${name} ${tag}` },
+              images: [],
+              optionNames: [],
+            },
+          });
+          await tx.productVariant.create({
+            data: { id: variantId, productId, sku: `${tag}-${slug}`, price: 4000, options: {} },
+          });
+          await tx.inventoryLevel.create({ data: { variantId, locationId, quantity: 5 } });
+          catalog.push({ storeSlug: storeId === store.id ? store.slug : outlet.slug, id: productId, slug });
+        };
+        await addProduct(store.id, ids.seller, ids.location, `second-${run}`, "Second item");
+        await tx.store.create({ data: { id: outlet.id, slug: outlet.slug, name: outlet.name } });
+        await tx.seller.create({
+          data: { id: outlet.seller, storeId: outlet.id, type: "HOUSE", status: "ACTIVE", name: outlet.name, slug: "house" },
+        });
+        await tx.location.create({ data: { id: outlet.location, storeId: outlet.id, name: `Outlet warehouse ${tag}` } });
+        await addProduct(outlet.id, outlet.seller, outlet.location, `outlet-one-${run}`, "Outlet one");
+        await addProduct(outlet.id, outlet.seller, outlet.location, `outlet-two-${run}`, "Outlet two");
+      }
     }, TRANSACTION));
   } catch (error) {
     await cleanup();
     throw error;
   }
 
-  return { base: CUSTOMER_AUTH_BASE, db, run, tag, store, product, a, b, staff, cleanup, remaining: removal.remaining };
+  return {
+    base: CUSTOMER_AUTH_BASE,
+    db,
+    run,
+    tag,
+    store,
+    product,
+    outlet: { id: outlet.id, slug: outlet.slug, name: outlet.name },
+    catalog,
+    a,
+    b,
+    staff,
+    cleanup,
+    remaining: removal.remaining,
+  };
 }
 
 const ROLES = ["customer-a", "customer-b", "staff"] as const;
@@ -221,6 +278,13 @@ export async function runRemoval(run: string, rateLimitBefore: ReadonlySet<strin
   const emails = Object.values(users);
   const storeSlug = `auth-it-${run}`;
   const storeName = `Synthetic Store ${tag}`;
+  // The Outlet store of the wishlist catalog (created only on request; always removed if present).
+  const outletSlug = `${storeSlug}-outlet`;
+  const outletName = `Synthetic Outlet ${tag}`;
+  const identities = [
+    { slug: storeSlug, name: storeName },
+    { slug: outletSlug, name: outletName },
+  ];
   const { db } = await import("./db");
   const { createAuthThrottleKey } = await import("./auth-throttle-key");
   // Computed before anything is created: a missing secret stops the run here, not in its cleanup.
@@ -237,18 +301,20 @@ export async function runRemoval(run: string, rateLimitBefore: ReadonlySet<strin
 
   async function removeOnce() {
     await db.$transaction(async (tx) => {
-      const store = await tx.store.findUnique({ where: { slug: storeSlug }, select: { id: true, name: true } });
-      if (store) {
-        if (store.name !== storeName) throw new Error("SYNTHETIC_STORE_IDENTITY_MISMATCH");
-        await tx.orderItem.deleteMany({ where: { order: { storeId: store.id } } });
-        await tx.order.deleteMany({ where: { storeId: store.id } });
-        await tx.customer.deleteMany({ where: { storeId: store.id } });
-        await tx.inventoryLevel.deleteMany({ where: { location: { storeId: store.id } } });
-        await tx.product.deleteMany({ where: { storeId: store.id } }); // variants cascade
-        await tx.location.deleteMany({ where: { storeId: store.id } });
-        await tx.seller.deleteMany({ where: { storeId: store.id } });
-        await tx.storeMembership.deleteMany({ where: { storeId: store.id } });
-        await tx.store.delete({ where: { id: store.id } });
+      for (const identity of identities) {
+        const store = await tx.store.findUnique({ where: { slug: identity.slug }, select: { id: true, name: true } });
+        if (store) {
+          if (store.name !== identity.name) throw new Error("SYNTHETIC_STORE_IDENTITY_MISMATCH");
+          await tx.orderItem.deleteMany({ where: { order: { storeId: store.id } } });
+          await tx.order.deleteMany({ where: { storeId: store.id } });
+          await tx.customer.deleteMany({ where: { storeId: store.id } });
+          await tx.inventoryLevel.deleteMany({ where: { location: { storeId: store.id } } });
+          await tx.product.deleteMany({ where: { storeId: store.id } }); // variants cascade
+          await tx.location.deleteMany({ where: { storeId: store.id } });
+          await tx.seller.deleteMany({ where: { storeId: store.id } });
+          await tx.storeMembership.deleteMany({ where: { storeId: store.id } });
+          await tx.store.delete({ where: { id: store.id } });
+        }
       }
       // Sessions, accounts and profiles cascade with the user.
       await tx.user.deleteMany({ where: { email: { in: emails } } });
@@ -260,24 +326,24 @@ export async function runRemoval(run: string, rateLimitBefore: ReadonlySet<strin
   /** What is left of this run (all zero after removal). */
   async function remaining() {
     const userIds = (await db.user.findMany({ where: { email: { in: emails } }, select: { id: true } })).map((u) => u.id);
-    const store = await db.store.findUnique({ where: { slug: storeSlug }, select: { id: true } });
-    const storeId = store?.id ?? "";
+    const slugs = identities.map((identity) => identity.slug);
+    const storeIds = (await db.store.findMany({ where: { slug: { in: slugs } }, select: { id: true } })).map((s) => s.id);
     const [usersLeft, sessions, accounts, profiles, stores, orders, customers, throttles, rateLimits] =
       await Promise.all([
         db.user.count({ where: { email: { contains: tag } } }),
         db.session.count({ where: { userId: { in: userIds } } }),
         db.account.count({ where: { userId: { in: userIds } } }),
         db.customerProfile.count({ where: { userId: { in: userIds } } }),
-        db.store.count({ where: { slug: storeSlug } }),
-        db.order.count({ where: { OR: [{ storeId }, { email: { contains: tag } }] } }),
-        db.customer.count({ where: { OR: [{ storeId }, { email: { contains: tag } }] } }),
+        db.store.count({ where: { slug: { in: slugs } } }),
+        db.order.count({ where: { OR: [{ storeId: { in: storeIds } }, { email: { contains: tag } }] } }),
+        db.customer.count({ where: { OR: [{ storeId: { in: storeIds } }, { email: { contains: tag } }] } }),
         db.authThrottle.count({ where: { key: { in: throttleKeys } } }),
         db.rateLimit.count({ where: { id: { notIn: before } } }),
       ]);
     return { users: usersLeft, sessions, accounts, profiles, stores, orders, customers, throttles, rateLimits };
   }
 
-  return { tag, users, storeSlug, storeName, remove, remaining };
+  return { tag, users, storeSlug, storeName, outletSlug, outletName, remove, remaining };
 }
 
 /** Repeated calls share one cleanup; a failed one may be retried. */

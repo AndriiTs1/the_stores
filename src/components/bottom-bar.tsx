@@ -33,7 +33,6 @@ export type BottomBarItem = {
   icon: ComponentType<{ size?: number; weight?: IconWeight; "aria-hidden"?: boolean }>;
   /** A link to a screen, or a button that opens a dialog (`dialog`). */
   href?: string;
-  disabled?: boolean;
   dialog?: { onOpen: () => void; open: boolean; controls: string; ref: Ref<HTMLButtonElement> };
   active?: boolean;
   /** Red counter on the icon; hidden at 0. */
@@ -63,7 +62,7 @@ export function BottomBar({ items }: { items: BottomBarItem[] }) {
       }`}
     >
       <ul className="grid h-14" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map(({ id, label, icon: Icon, href, dialog, active = false, badge = 0, ariaLabel, onClick, disabled }) => {
+        {items.map(({ id, label, icon: Icon, href, dialog, active = false, badge = 0, ariaLabel, onClick }) => {
           const className = `flex h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded [-webkit-tap-highlight-color:transparent] ${
             active || dialog?.open ? "text-accent" : "text-meta active:text-foreground"
           }`;
@@ -87,16 +86,7 @@ export function BottomBar({ items }: { items: BottomBarItem[] }) {
           );
           return (
             <li key={id} className="flex min-w-0">
-              {disabled ? (
-                <button
-                  type="button"
-                  disabled
-                  aria-label={ariaLabel ?? label}
-                  className={`${className} opacity-50`}
-                >
-                  {face}
-                </button>
-              ) : dialog ? (
+              {dialog ? (
                 <button
                   ref={dialog.ref}
                   type="button"

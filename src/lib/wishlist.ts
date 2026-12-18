@@ -17,6 +17,12 @@ export const MAX_ITEMS = 100;
 
 export const wishlistKey = (storeSlug: string) => `merkliste:${storeSlug}`;
 
+/**
+ * Dispatched on window after any list was saved in this tab: other lists of the same store on the page, the shared
+ * wishlist and its counters update at once (the storage event only reaches other tabs).
+ */
+export const WISHLIST_CHANGE = "the-stores:wishlist-change";
+
 /** Stored JSON → ids; anything unexpected (old format, hand edits) → a clean list. */
 export function parseIds(raw: string | null): string[] {
   if (!raw) return [];
@@ -55,12 +61,21 @@ export function browserWishlistStorage(storeSlug: string, getStorage: () => Stor
       } catch {
         // No storage: the list lives until the page is closed.
       }
+      try {
+        window.dispatchEvent(new Event(WISHLIST_CHANGE));
+      } catch {
+        // Not in a browser.
+      }
     },
     subscribe(onChange) {
       try {
         const onStorage = (e: StorageEvent) => e.key === key && onChange();
         window.addEventListener("storage", onStorage);
-        return () => window.removeEventListener("storage", onStorage);
+        window.addEventListener(WISHLIST_CHANGE, onChange);
+        return () => {
+          window.removeEventListener("storage", onStorage);
+          window.removeEventListener(WISHLIST_CHANGE, onChange);
+        };
       } catch {
         return () => {};
       }

@@ -23,7 +23,7 @@ export default async function WishlistPage({ params }: PageProps<"/s/[site]/[loc
     <>
       <h1 className="mb-6 page-title">{d.wishlist}</h1>
       <WishlistView
-        site={site}
+        site={store.slug}
         locale={locale}
         base={base}
         currency={store.currency}
@@ -32,6 +32,8 @@ export default async function WishlistPage({ params }: PageProps<"/s/[site]/[loc
           empty: d.wishlistEmpty,
           emptyText: d.wishlistEmptyText,
           browse: <StableText text={d.ourSelection} variants={dictVariants("ourSelection", store.locales)} />,
+          loadFailed: d.wishlistLoadFailed,
+          retry: d.wishlistRetry,
         }}
       />
     </>
