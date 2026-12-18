@@ -6,16 +6,21 @@
  *     npm run with-customer-auth-env -- npx next dev -p 3200
  *   npm run with-customer-auth-env -- env RUN_CUSTOMER_AUTH_INTEGRATION_TESTS=1 \
  *     npx vitest run src/lib/sign-out.customer-auth.integration.test.ts
+ *
+ * Against the HTTPS production preview instead (Stage 3.8d.4; e2e/support/sign-out.ts): add
+ *   CUSTOMER_AUTH_BASE_URL=https://localhost:3200 CUSTOMER_AUTH_TLS_CA=<the preview's cert.pem> and --testTimeout=120000
+ *   (production builds rate-limit sign-ins; a 429 is waited out).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CUSTOMER_AUTH_BASE as BASE,
+  CUSTOMER_AUTH_SESSION_COOKIE as SESSION_COOKIE,
   createCustomerAuthIntegrationFixture,
+  customerAuthFetch,
   type CustomerAuthFixture,
 } from "./customer-auth-integration-fixture";
 
 const RUN = process.env.RUN_CUSTOMER_AUTH_INTEGRATION_TESTS === "1";
-const SESSION_COOKIE = "better-auth.session_token";
 const BINDING = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -28,9 +33,8 @@ describe.runIf(RUN)("Stage 3.8c: sign-out on customer-auth-test", () => {
   /** One request to the app; a 429 from Better Auth's rate limiter (nothing executed) is waited out and repeated. */
   async function http(path: string, { cookie, method = "GET", origin, body, headers = {} }: Request = {}) {
     for (let attempt = 0; attempt < 8; attempt++) {
-      const response = await fetch(BASE + path, {
+      const response = await customerAuthFetch(BASE + path, {
         method,
-        redirect: "manual",
         headers: {
           ...(cookie ? { cookie } : {}),
           ...(origin ? { origin } : {}),
@@ -100,7 +104,7 @@ describe.runIf(RUN)("Stage 3.8c: sign-out on customer-auth-test", () => {
     for (let i = 0; i < 90; i++) {
       try {
         // A page, not /api/auth/ok: auth endpoints write rate-limit rows before the fixture's baseline.
-        if ((await fetch(`${BASE}/s/server-probe/de`)).status === 404) break;
+        if ((await customerAuthFetch(`${BASE}/s/server-probe/de`)).status === 404) break;
       } catch {
         // Server still starting.
       }
@@ -428,7 +432,12 @@ describe.runIf(RUN)("Stage 3.8c: sign-out on customer-auth-test", () => {
       const { chromium } = await import("playwright-core");
       const browser = await chromium.launch();
       try {
-        const context = await browser.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 } });
+        // Over HTTPS: the preview's local certificate, accepted in this isolated context only.
+        const context = await browser.newContext({
+          baseURL: BASE,
+          viewport: { width: 1440, height: 900 },
+          ignoreHTTPSErrors: BASE.startsWith("https:"),
+        });
         const page = await context.newPage();
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
@@ -486,6 +495,17 @@ describe.runIf(RUN)("Stage 3.8c: sign-out on customer-auth-test", () => {
         // The cart survived.
         await page.goto(`/s/${f.store.slug}/en/cart`);
         expect(await page.getByRole("main").getByRole("textbox", { name: "Quantity", exact: true }).inputValue()).toBe("1");
+
+        // The production preview (https) takes no orders without a Stripe key (lib/payments.ts, "closed"): back to
+        // the cart, nothing ordered. The dev server runs a guest checkout in test mode instead.
+        if (BASE.startsWith("https:")) {
+          await page.goto(`/s/${f.store.slug}/en/checkout/initialize`);
+          await page.waitForURL(`**/s/${f.store.slug}/en/cart`);
+          expect(await f.db.order.count({ where: { storeId: f.store.id } })).toBe(0);
+          expect(errors).toEqual([]);
+          await context.close();
+          return;
+        }
 
         // Guest checkout (test payment mode: no Stripe key, no money, no email).
         await page.goto(`/s/${f.store.slug}/en/checkout/initialize`);

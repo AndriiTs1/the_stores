@@ -1,6 +1,8 @@
 import { parse } from "dotenv";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { request as httpsRequest } from "node:https";
+import { isAbsolute } from "node:path";
 import { hashPassword } from "better-auth/crypto";
 import {
   assertDatabaseOperation,
@@ -8,8 +10,57 @@ import {
   localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 
-/** The customer-auth dev server (own port; port 3000 serves the OUTLET DEV database). */
-export const CUSTOMER_AUTH_BASE = "http://localhost:3200";
+/**
+ * The customer-auth server on its own port (port 3000 serves the OUTLET DEV database): the dev server
+ * (http, default) or the local HTTPS production preview (CUSTOMER_AUTH_BASE_URL=https://localhost:3200,
+ * scripts/customer-auth-preview-server.mts). Nothing else is accepted.
+ */
+const CUSTOMER_AUTH_ORIGINS = ["http://localhost:3200", "https://localhost:3200"];
+export const CUSTOMER_AUTH_BASE = (() => {
+  const base = process.env.CUSTOMER_AUTH_BASE_URL ?? CUSTOMER_AUTH_ORIGINS[0];
+  if (!CUSTOMER_AUTH_ORIGINS.includes(base)) throw new Error("CUSTOMER_AUTH_BASE_URL_NOT_ALLOWED");
+  return base;
+})();
+
+/** Better Auth's session cookie on that server (secure cookies over HTTPS). */
+export const CUSTOMER_AUTH_SESSION_COOKIE = CUSTOMER_AUTH_BASE.startsWith("https:")
+  ? "__Secure-better-auth.session_token"
+  : "better-auth.session_token";
+
+/**
+ * fetch() for the customer-auth server. Over HTTPS the preview's own certificate is trusted for these requests
+ * only (CUSTOMER_AUTH_TLS_CA: absolute path of that certificate, outside the repository); certificate checks stay
+ * on and nothing process-wide changes. Redirects are never followed.
+ */
+export async function customerAuthFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  if (!url.startsWith("https:")) return fetch(url, { ...init, redirect: "manual" });
+  const caPath = process.env.CUSTOMER_AUTH_TLS_CA;
+  if (!caPath || !isAbsolute(caPath)) throw new Error("CUSTOMER_AUTH_TLS_CA_REQUIRED");
+  const ca = readFileSync(caPath);
+  const body = typeof init.body === "string" ? init.body : undefined;
+  return new Promise((resolve, reject) => {
+    const request = httpsRequest(
+      url,
+      { method: init.method ?? "GET", headers: Object.fromEntries(new Headers(init.headers).entries()), ca },
+      (incoming) => {
+        const chunks: Buffer[] = [];
+        incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
+        incoming.on("end", () => {
+          const headers = new Headers();
+          for (let i = 0; i < incoming.rawHeaders.length; i += 2) {
+            headers.append(incoming.rawHeaders[i], incoming.rawHeaders[i + 1]);
+          }
+          const status = incoming.statusCode ?? 500;
+          const empty = status === 204 || status === 304;
+          resolve(new Response(empty ? null : Buffer.concat(chunks), { status, headers }));
+        });
+        incoming.on("error", reject);
+      },
+    );
+    request.on("error", reject);
+    request.end(body);
+  });
+}
 
 /**
  * Synthetic data for the Stage 3.8c sign-out integration tests, only in the customer-auth-test database:
