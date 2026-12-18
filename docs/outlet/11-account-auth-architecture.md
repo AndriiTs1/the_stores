@@ -105,7 +105,7 @@ Status: Architecture baseline
 3.5 Credential setup and duplicate protection
 3.6 SIGN IN OR REGISTER
 3.7 Password recovery
-3.8 Sign-out and session lifecycle
+3.8 Sign-out and session lifecycle — sign-out locally accepted, not deployed (see Stage 3.8 below)
 
 ### Stage 4 — Profile and Checkout
 4.1 Existing profile hydration
@@ -869,5 +869,164 @@ Status: AUTH-01d PASS (owner, 2026-12-17).
 
 ### Next step
 
-Stage 3.8 (sign-out): audit and plan, then implementation
-after approval.
+Stage 3.8 (sign-out): done locally, see “Stage 3.8 — Customer
+sign-out”.
+
+## Stage 3.8 — Customer sign-out
+
+Date: 2026-12-18. Branch feature/customer-auth, local commits
+8b532ba … 983077e, not pushed, not deployed.
+
+Status: locally accepted (owner, Stages 3.8a–3.8d.4a; final
+acceptance 3.8e pending). Not released: no Preview, no
+Production. Decisions: 08-decisions.md ADR-AUTH-001 … 005.
+
+### Server
+
+- POST /api/auth/sign-out (Better Auth 1.7.27) with a before
+  hook (src/lib/auth-sign-out-hook.ts): revokes only the session
+  of the signed cookie and reads it back. 200 only when the
+  session is confirmed gone; 503 SIGN_OUT_UNCONFIRMED otherwise
+  (cookie kept, a retry is safe). No cookie or a forged one:
+  nothing revoked. Better Auth's rate limit and Origin check run
+  first; a foreign Origin answers 403.
+- After sign-out the old token is invalid; a repeated or
+  parallel sign-out answers 200 and changes nothing else. Other
+  sessions of the customer (other devices) and staff sessions
+  are independent; a staff member signing out ends only that
+  browser's session.
+- The cart cookie is not touched by sign-out.
+- Global Better Auth settings unchanged (session lifetime
+  7 days, refresh after 1 day, no cookie cache).
+
+### Personal data guard
+
+- Every render of the Account page carries an opaque view
+  binding (src/lib/account-view-binding.ts):
+  salt "." HMAC(HMAC(auth secret, label), salt ":" session id),
+  new salt per render. It proves nothing by itself; the session
+  cookie stays the only authorization.
+- GET /api/account/session answers { state, match } for the
+  binding the page holds: a separate session read with
+  disableRefresh, so a check never extends the session (Better
+  Auth still deletes an expired session row on any read).
+  503 when the session cannot be read; never cached.
+- Profile writes require the page's binding
+  (requireCustomerForView): a form rendered for another session
+  cannot save (VIEW_SESSION_MISMATCH).
+- Client guard (src/lib/account-session-guard.ts,
+  src/components/account-session-guard.tsx), fail-closed:
+  - every showing of personal content needs its own
+    confirmation (hydration, client navigation, Router Cache
+    restore, reconnected effects); server markup arrives hidden
+    and inert until confirmed;
+  - a visible page is checked every 30 s (± 10 %) and hidden
+    45 s after the last confirmed check was sent, whatever is
+    pending; request timeout 10 s; focus and online check at
+    once; hidden tabs are not checked;
+  - another session: the content is unmounted (stale form
+    state destroyed) and the page reloaded once (reloadOnce: no
+    automatic reload without sessionStorage, none from a
+    document made by a guard reload, a click always reloads);
+  - unconfirmed (network, 503, timeout, malformed answer):
+    hidden with a retry; periodic checks stop; focus, online
+    and tab return retry in the background no sooner than a
+    backoff of 5 s doubling to 60 s, counted from each automatic
+    attempt, never cancelling a check in flight; a click
+    bypasses the backoff;
+  - other tabs: BroadcastChannel and a storage event announce a
+    sign-out (no token, email or id); without both, a visible
+    stale page is hidden at the latest by the 45 s rule.
+
+### Sign-out button
+
+- Account menu (wide screens), bottom of the Account page and
+  the Account panel (phones). One request at a time
+  (signOutOnce). While pending: aria-disabled (not disabled),
+  so the keyboard focus stays on the button; repeated
+  activation does nothing; the look is the former disabled
+  look. Errors are announced (role="alert") and tied to the
+  button; the component never moves the focus.
+- Four languages (DE, FR, IT, EN), src/lib/i18n-sign-out.ts.
+
+### Tests and reproduction
+
+- Unit and component tests (Vitest, always run).
+- src/lib/sign-out.customer-auth.integration.test.ts: HTTP and
+  database contract, opt-in
+  (RUN_CUSTOMER_AUTH_INTEGRATION_TESTS=1), against the dev
+  server on 127.0.0.1:3200 (test-mode guest checkout) or the
+  HTTPS preview (CUSTOMER_AUTH_BASE_URL=https://localhost:3200,
+  CUSTOMER_AUTH_TLS_CA=<certificate>, --testTimeout=120000:
+  production builds rate-limit sign-ins; checkout is closed
+  there without a Stripe key and the test checks that).
+- e2e/sign-out-visual.e2e.ts (1440 / 768 / 390 / 360 px ×
+  DE / FR / IT / EN) and e2e/sign-out.e2e.ts (functional
+  regression), Playwright projects sign-out-chromium /
+  -firefox / -webkit, one worker, opt-in
+  (RUN_CUSTOMER_AUTH_INTEGRATION_TESTS=1,
+  E2E_BASE_URL=https://localhost:3200, E2E_TLS_CA=<certificate>);
+  skipped otherwise. Database side through
+  e2e/support/customer-auth-bridge.mts (startBridge of the
+  existing bridge protocol). Synthetic data only, exact removal.
+- Local HTTPS production preview:
+  scripts/customer-auth-preview-server.mts, 127.0.0.1:3200
+  only, refuses to start unless the environment is the
+  customer-auth-test one, NODE_ENV=production and not on Vercel.
+  The browsers accept its short-lived certificate in isolated
+  test contexts only; the tests first check that the server
+  presents exactly that certificate. No curl -k, no global TLS
+  bypass.
+- Full commands: header of e2e/support/sign-out.ts.
+
+### Security limitations
+
+- Hiding is not erasing: data already received (RSC payload,
+  Router Cache) stays in the browser's memory until the page
+  reloads.
+- Without BroadcastChannel and storage there is no instant
+  cross-tab update: a visible stale page shows the previous
+  customer's data for at most 45 s (measured 27–33 s).
+- The 45 s maximum is not a real-time guarantee while the
+  browser is suspended (timers stop); an answer to a check sent
+  more than 45 s ago never shows data.
+- pageshow with persisted (back/forward cache) checks at once,
+  outside the backoff.
+- A document created by a guard reload never reloads itself
+  automatically: a further change needs the manual retry (data
+  stays hidden).
+- The session check deletes an expired session row (Better
+  Auth); otherwise it writes nothing.
+- Favorites and the cart stay on the device after sign-out
+  (browser storage / cart cookie, not bound to the account).
+
+### Not confirmed (BLOCKED)
+
+- Real Safari and a real iPhone (Playwright WebKit is not a
+  substitute).
+- Real browser autofill.
+- A really frozen tab; a real back/forward cache restore
+  (pages are no-store); a real window focus event.
+- cacheComponents / React Activity in the application (off;
+  only in a component harness).
+
+### Requirements before any Production deployment
+
+- Separate owner approval; Vercel Preview first, with its own
+  environment scope.
+- Integration with OUT-UI-01 by merges only
+  (feature/customer-auth → main → feature/outlet-foundation),
+  then the full AUTH regression on the merged code; the
+  platform pages' Account panel must be decided (see 09-progress
+  AUTH 3.8).
+- Migration compatibility as in AUTH-01 (AUTH adds no
+  migration; OUTLET 16/17 apply first on the test project).
+- BETTER_AUTH_SECRET set and identical on every instance (it
+  keys the view binding); rotating it ends sessions and
+  bindings.
+- Trusted origins of the Preview and Production domains; the
+  local preview origin is never trusted on Vercel.
+- Hosted rate-limit policy (Stage 1.3) decided.
+- Acceptance on Preview from a computer and a real iPhone
+  (Safari), including the BLOCKED items above.
+- Rollback plan.
