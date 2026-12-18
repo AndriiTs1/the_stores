@@ -2,7 +2,7 @@ import { gridLabels } from "@/components/product-grid";
 import { StableText } from "@/components/stable-text";
 import { dictVariants, getDict } from "@/lib/i18n";
 import { getBase, getStoreAndLocale, languageAlternates } from "@/lib/tenant";
-import { WishlistView } from "./wishlist-view";
+import { WishlistView } from "@/components/wishlist-view";
 
 export async function generateMetadata({ params }: PageProps<"/s/[site]/[locale]/wishlist">) {
   const { site, locale } = await params;
@@ -21,7 +21,7 @@ export default async function WishlistPage({ params }: PageProps<"/s/[site]/[loc
   const d = getDict(locale);
   return (
     <>
-      <h1 className="mb-6 text-2xl font-black tracking-tight sm:text-3xl">{d.wishlist}</h1>
+      <h1 className="mb-6 page-title">{d.wishlist}</h1>
       <WishlistView
         site={site}
         locale={locale}

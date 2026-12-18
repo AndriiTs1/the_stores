@@ -24,7 +24,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/s
   const limit = itemLimit(n);
 
   if (!q) {
-    return <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{d.searchHint}</h1>;
+    return <h1 className="page-title">{d.searchHint}</h1>;
   }
 
   // Results from the part of the store shown (?line=, else the first with products).
@@ -37,7 +37,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/s
 
   return (
     <>
-      <h1 className="mb-6 break-words text-2xl font-black tracking-tight sm:text-3xl">
+      <h1 className="mb-6 break-words page-title">
         {d.searchResults.replace("{q}", q)}
       </h1>
       {cards.length === 0 ? (

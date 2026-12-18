@@ -76,7 +76,7 @@ export function ProductCard({
             </div>
           )}
         </div>
-        <div className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">
+        <div className="mt-2 flex flex-1 flex-col gap-0.5 text-sm max-[374px]:text-[13px]">
           {/* Two lines at most; a long word breaks instead of widening the card. As high as the longest translation
               needs, so a title that wraps in one language only doesn't push the next row down on a switch. */}
           <StableText
@@ -87,11 +87,11 @@ export function ProductCard({
           />
           <CardSizes sizes={card.sizes} soldOut={card.soldOut} oneOfAKind={!!card.preloved} labels={labels} />
           <p className="mt-auto pt-0.5 tabular-nums">
-            <span className={`text-[15px] md:text-sm font-semibold ${card.compareAt ? "text-accent" : ""}`}>
+            <span className={`text-[15px] max-[374px]:text-sm md:text-sm font-semibold ${card.compareAt ? "text-accent" : ""}`}>
               {formatMoney(card.price, locale, currency)}
             </span>
             {card.compareAt && (
-              <span className="ml-2 text-[13px] md:text-xs text-meta line-through">
+              <span className="ml-2 text-[13px] max-[374px]:text-xs md:text-xs text-meta line-through">
                 {formatMoney(card.compareAt, locale, currency)}
               </span>
             )}
@@ -124,7 +124,7 @@ function CardSizes({
   oneOfAKind: boolean;
   labels: { sizes: string; soldOut: string; onlyLeft: string; oneSize: string; oneOfAKind: string };
 }) {
-  const className = "overflow-hidden whitespace-nowrap text-[13px] md:text-xs text-meta";
+  const className = "overflow-hidden whitespace-nowrap text-[13px] max-[374px]:text-xs md:text-xs text-meta";
   if (soldOut) return <p className={className}>{labels.soldOut}</p>;
   const available = sizes.length ? sizes.filter((s) => !s.soldOut).map((s) => s.label) : [labels.oneSize];
   if (available.length === 0) return <p className={className}>{labels.soldOut}</p>;

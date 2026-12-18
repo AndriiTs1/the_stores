@@ -32,7 +32,9 @@ export function AccountContent({
   d,
   heading: Heading,
   fallbackPath = "",
+  scope = "storefront",
 }: {
+  scope?: "storefront" | "platform";
   locales: string[];
   locale: string;
   base: string;
@@ -42,6 +44,15 @@ export function AccountContent({
   /** Path after the locale for the language links before hydration (e.g. "/account"). */
   fallbackPath?: string;
 }) {
+  const groups = scope === "platform"
+    ? GROUPS.map((group) =>
+        group.filter((page) =>
+          page.slug === "impressum" ||
+          page.slug === "datenschutz"
+        )
+      ).filter((group) => group.length > 0)
+    : GROUPS;
+
   return (
     <div className="divide-y divide-line">
       <section className="py-4">
@@ -58,12 +69,14 @@ export function AccountContent({
         <Heading className="text-base font-semibold">{d.myOrder}</Heading>
         <p className="mt-1 text-sm text-meta">{d.myOrderText}</p>
       </section>
-      {GROUPS.map((group) => (
+      {groups.map((group) => (
         <ul key={group[0].slug} className="py-2">
           {group.map((p) => (
             <li key={p.slug}>
               <Link
-                href={`${base}/${locale}/info/${p.slug}`}
+                href={scope === "platform"
+                  ? `/${locale}/${p.slug}`
+                  : `${base}/${locale}/info/${p.slug}`}
                 className="flex min-h-12 items-center justify-between gap-3 rounded text-base font-semibold"
               >
                 <span className="min-w-0 hyphens-auto break-words">{d[p.title]}</span>

@@ -59,7 +59,7 @@ export default async function OrderPage({ params }: PageProps<"/s/[site]/[locale
           )}
         />
       )}
-      <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{presentation.title}</h1>
+      <h1 className="page-title">{presentation.title}</h1>
       <p className="mt-2 text-muted">
         {d.orderNumber}: <span className="font-semibold text-foreground">#{order.number}</span>
       </p>

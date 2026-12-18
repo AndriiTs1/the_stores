@@ -5,6 +5,63 @@ import { createContext, useContext, useState, useSyncExternalStore } from "react
 import { Heart } from "@phosphor-icons/react";
 import { browserWishlistStorage, createWishlist, type Wishlist } from "@/lib/wishlist";
 
+import {
+  readPlatformWishlist,
+  type StoreWishlist,
+} from "@/lib/platform-wishlist";
+
+const WISHLIST_CHANGE = "the-stores:wishlist-change";
+
+function notifyWishlistChange() {
+  window.dispatchEvent(new Event(WISHLIST_CHANGE));
+}
+
+function subscribePlatformWishlist(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(WISHLIST_CHANGE, callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(WISHLIST_CHANGE, callback);
+  };
+}
+
+const EMPTY_PLATFORM_WISHLIST: StoreWishlist[] = [];
+
+let cachedSnapshot = "[]";
+let cachedGroups = EMPTY_PLATFORM_WISHLIST;
+
+function platformWishlistSnapshot(): StoreWishlist[] {
+  try {
+    const groups = readPlatformWishlist(window.localStorage);
+    const snapshot = JSON.stringify(groups);
+
+    if (snapshot !== cachedSnapshot) {
+      cachedSnapshot = snapshot;
+      cachedGroups = groups;
+    }
+
+    return cachedGroups;
+  } catch {
+    return EMPTY_PLATFORM_WISHLIST;
+  }
+}
+
+const serverWishlistSnapshot = () => EMPTY_PLATFORM_WISHLIST;
+
+export function usePlatformWishlist() {
+  return useSyncExternalStore(
+    subscribePlatformWishlist,
+    platformWishlistSnapshot,
+    serverWishlistSnapshot,
+  );
+}
+
+export function usePlatformWishlistCount() {
+  return usePlatformWishlist()
+    .reduce((total, group) => total + group.ids.length, 0);
+}
+
 const WishlistContext = createContext<Wishlist | null>(null);
 
 /** One wishlist per store, kept in this browser (lib/wishlist). */
@@ -20,7 +77,17 @@ export function useWishlist() {
   const wishlist = useContext(WishlistContext);
   if (!wishlist) throw new Error("useWishlist needs a WishlistProvider");
   const ids = useSyncExternalStore(wishlist.subscribe, wishlist.get, unread);
-  return { ids, toggle: wishlist.toggle, remove: wishlist.remove };
+  return {
+    ids,
+    toggle: (id: string) => {
+      wishlist.toggle(id);
+      notifyWishlistChange();
+    },
+    remove: (id: string) => {
+      wishlist.remove(id);
+      notifyWishlistChange();
+    },
+  };
 }
 
 /**

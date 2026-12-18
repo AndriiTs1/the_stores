@@ -4,6 +4,12 @@ import { StorefrontLink as Link } from "@/components/storefront-navigation";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ComponentType, type Ref } from "react";
 import type { IconWeight } from "@phosphor-icons/react";
+import { Heart, House, PlusCircle, SquaresFour, User } from "@phosphor-icons/react";
+
+/** Plus in a circle, drawn at 24px (its circle is small for the box) in the bar's 22px icon slot. */
+export function SellIcon(props: { "aria-hidden"?: boolean }) {
+  return <PlusCircle {...props} size={24} className="-m-px" />;
+}
 
 /** On a phone the on-screen keyboard shrinks the visual viewport; hide the bar meanwhile. */
 const subscribeViewport = (cb: () => void) => {
@@ -27,6 +33,7 @@ export type BottomBarItem = {
   icon: ComponentType<{ size?: number; weight?: IconWeight; "aria-hidden"?: boolean }>;
   /** A link to a screen, or a button that opens a dialog (`dialog`). */
   href?: string;
+  disabled?: boolean;
   dialog?: { onOpen: () => void; open: boolean; controls: string; ref: Ref<HTMLButtonElement> };
   active?: boolean;
   /** Red counter on the icon; hidden at 0. */
@@ -56,7 +63,7 @@ export function BottomBar({ items }: { items: BottomBarItem[] }) {
       }`}
     >
       <ul className="grid h-14" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map(({ id, label, icon: Icon, href, dialog, active = false, badge = 0, ariaLabel, onClick }) => {
+        {items.map(({ id, label, icon: Icon, href, dialog, active = false, badge = 0, ariaLabel, onClick, disabled }) => {
           const className = `flex h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded [-webkit-tap-highlight-color:transparent] ${
             active || dialog?.open ? "text-accent" : "text-meta active:text-foreground"
           }`;
@@ -80,7 +87,16 @@ export function BottomBar({ items }: { items: BottomBarItem[] }) {
           );
           return (
             <li key={id} className="flex min-w-0">
-              {dialog ? (
+              {disabled ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-label={ariaLabel ?? label}
+                  className={`${className} opacity-50`}
+                >
+                  {face}
+                </button>
+              ) : dialog ? (
                 <button
                   ref={dialog.ref}
                   type="button"
@@ -110,5 +126,33 @@ export function BottomBar({ items }: { items: BottomBarItem[] }) {
         })}
       </ul>
     </nav>
+  );
+}
+
+type CustomerTab = Omit<BottomBarItem, "id" | "icon">;
+
+export function CustomerBottomBar({
+  start,
+  categories,
+  sell,
+  wishlist,
+  account,
+}: {
+  start: CustomerTab;
+  categories: CustomerTab;
+  sell: CustomerTab;
+  wishlist: CustomerTab;
+  account: CustomerTab;
+}) {
+  return (
+    <BottomBar
+      items={[
+        { ...start, id: "start", icon: House },
+        { ...categories, id: "categories", icon: SquaresFour },
+        { ...sell, id: "sell", icon: SellIcon },
+        { ...wishlist, id: "wishlist", icon: Heart },
+        { ...account, id: "account", icon: User },
+      ]}
+    />
   );
 }

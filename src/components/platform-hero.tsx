@@ -3,19 +3,28 @@ import { Suspense } from "react";
 import { LineSwitcher } from "@/components/line-switcher";
 import { StableText } from "@/components/stable-text";
 import { dictVariants, getDict } from "@/lib/i18n";
-import { storeLines } from "@/lib/store-lines";
-import type { Store } from "@/lib/tenant";
+import type { LineId } from "@/lib/lines";
 
-export async function PlatformHero({
-  store,
+export function PlatformHero({
+  locales,
   locale,
-  base,
+  home,
+  lines,
 }: {
-  store: Store;
+  locales: string[];
   locale: Parameters<typeof getDict>[0];
-  base: string;
+  home: string;
+  lines: LineId[];
 }) {
   const d = getDict(locale);
+  const tabs = lines.map((id) => ({
+    id,
+    label: {
+      NEW: d.lineNew,
+      OUTLET: d.lineOutlet,
+      PRELOVED: d.lineSecondStory,
+    }[id],
+  }));
 
   return (
     <>
@@ -28,14 +37,14 @@ export async function PlatformHero({
           <p className="whitespace-pre-line font-display text-[32px] font-bold leading-[34px] tracking-tight text-neutral-950">
             <StableText
               text={d.heroTitle}
-              variants={dictVariants("heroTitle", store.locales)}
+              variants={dictVariants("heroTitle", locales)}
               block
             />
           </p>
           <p className="mt-1.5 max-w-[350px] text-[14px] leading-5 text-neutral-600">
             <StableText
               text={d.heroDescription}
-              variants={dictVariants("heroDescription", store.locales)}
+              variants={dictVariants("heroDescription", locales)}
               block
             />
           </p>
@@ -44,15 +53,8 @@ export async function PlatformHero({
         <div className="mb-5">
           <Suspense>
             <LineSwitcher
-              tabs={(await storeLines(store.id)).map((id) => ({
-                id,
-                label: {
-                  NEW: d.lineNew,
-                  OUTLET: d.lineOutlet,
-                  PRELOVED: d.lineSecondStory,
-                }[id],
-              }))}
-              home={`${base}/${locale}`}
+              tabs={tabs}
+              home={home}
               label={d.lines}
               afterBanner
             />
@@ -98,15 +100,8 @@ export async function PlatformHero({
               <div className="mt-6 hidden xl:block">
                 <Suspense>
                   <LineSwitcher
-                    tabs={(await storeLines(store.id)).map((id) => ({
-                      id,
-                      label: {
-                        NEW: d.lineNew,
-                        OUTLET: d.lineOutlet,
-                        PRELOVED: d.lineSecondStory,
-                      }[id],
-                    }))}
-                    home={`${base}/${locale}`}
+                    tabs={tabs}
+                    home={home}
                     label={d.lines}
                     afterBanner
                   />
@@ -120,15 +115,8 @@ export async function PlatformHero({
         <div className="mb-6 hidden md:block xl:hidden">
           <Suspense>
             <LineSwitcher
-              tabs={(await storeLines(store.id)).map((id) => ({
-                id,
-                label: {
-                  NEW: d.lineNew,
-                  OUTLET: d.lineOutlet,
-                  PRELOVED: d.lineSecondStory,
-                }[id],
-              }))}
-              home={`${base}/${locale}`}
+              tabs={tabs}
+              home={home}
               label={d.lines}
               afterBanner
             />

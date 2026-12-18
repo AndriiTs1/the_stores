@@ -20,7 +20,7 @@ export default async function OutletLayout({
       <DemoModeBar locale={locale} />
       <main className="container-page flex-1 py-5 md:py-6">
         <div className="pb-1">
-          <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+          <h1 className="page-title">
             Outlet
           </h1>
 

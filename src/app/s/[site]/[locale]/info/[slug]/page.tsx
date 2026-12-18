@@ -27,7 +27,7 @@ export default async function InfoPage({ params }: PageProps<"/s/[site]/[locale]
       <p className="inline-block rounded bg-accent/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent">
         {d.draft}
       </p>
-      <h1 className="mt-3 hyphens-auto break-words text-2xl font-black tracking-tight sm:text-3xl">{d[page.title]}</h1>
+      <h1 className="mt-3 hyphens-auto break-words page-title">{d[page.title]}</h1>
       <p className="mt-4 text-muted">{d.draftText}</p>
     </div>
   );

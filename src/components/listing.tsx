@@ -79,7 +79,7 @@ export async function Listing({
   const { cards, total, hasMore, facets } = await getListing(storeId, locale, scoped, filters);
   return (
     <>
-      <h1 className="hyphens-auto break-words text-2xl font-black tracking-tight md:text-[32px]">
+      <h1 className="hyphens-auto break-words page-title">
         {title}{" "}
         <span className="ml-1 align-middle font-sans text-sm font-medium tracking-normal text-meta md:text-base">
           · {plural(total, locale, d.itemsOne, d.itemsOther)}
