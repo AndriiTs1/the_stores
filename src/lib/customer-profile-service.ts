@@ -1,11 +1,15 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { requireCustomerAccess } from "@/lib/customer-authorization";
+import { requireCustomerForView } from "@/lib/account-panel-state";
 import { accountProfileSchema } from "@/lib/validation";
 
-export async function saveCustomerProfile(input: unknown) {
-  const access = await requireCustomerAccess();
+/**
+ * Saves the profile of the customer of this request's session, and only from a page rendered for that session:
+ * `viewBinding` is the page's opaque account-view binding (Stage 3.8d.3a), required.
+ */
+export async function saveCustomerProfile(input: unknown, viewBinding: unknown) {
+  const access = await requireCustomerForView(viewBinding);
 
   const parsed = accountProfileSchema.safeParse(input);
 

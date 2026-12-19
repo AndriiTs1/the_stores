@@ -1,6 +1,27 @@
 import { rootHosts } from "./platform";
+import {
+  CUSTOMER_AUTH_TEST,
+  DATABASE_TARGET_VARIABLE,
+  databaseTargetRefusal,
+} from "../../prisma/database-environment-guard";
 
 type Env = Record<string, string | undefined>;
+
+/**
+ * Local production preview (Stage 3.8d): a production build served over HTTPS on this machine only
+ * (scripts/customer-auth-preview-server.mts), against the customer-auth test database. Off unless every
+ * condition holds; the exact origin is then trusted in addition to the normal rules, which stay unchanged.
+ */
+export const LOCAL_PREVIEW_FLAG = "THE_STORES_LOCAL_PRODUCTION_PREVIEW";
+export const LOCAL_PREVIEW_ORIGIN = "https://localhost:3200";
+
+export function localPreviewRefusal(env: Env = process.env): string | null {
+  if (env[LOCAL_PREVIEW_FLAG] !== "1") return "LOCAL_PREVIEW_FLAG_REQUIRED";
+  if (env.NODE_ENV !== "production") return "LOCAL_PREVIEW_PRODUCTION_BUILD_REQUIRED";
+  if (env.VERCEL || env.VERCEL_ENV) return "LOCAL_PREVIEW_HOSTED_FORBIDDEN";
+  if (env[DATABASE_TARGET_VARIABLE] !== CUSTOMER_AUTH_TEST) return "DATABASE_TARGET_MARKER_REQUIRED";
+  return databaseTargetRefusal(env, CUSTOMER_AUTH_TEST);
+}
 
 export function resolveAuthOrigins(
   env: Env = process.env,
@@ -21,6 +42,10 @@ export function resolveAuthOrigins(
       .toLowerCase() === "localhost:3000"
   ) {
     hosts.add("demo.localhost:3000");
+  }
+
+  if (localPreviewRefusal(env) === null) {
+    origins.add(LOCAL_PREVIEW_ORIGIN);
   }
 
   for (const host of hosts) {

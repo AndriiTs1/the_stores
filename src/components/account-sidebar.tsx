@@ -8,7 +8,9 @@ import {
   TShirt,
   Sparkle,
   Gear,
+  SignOut,
 } from "@phosphor-icons/react";
+import { AccountSignOutButton } from "@/components/account-sign-out";
 
 const labels = {
   de: [
@@ -76,9 +78,12 @@ const groups = [
 export function AccountSidebar({
   locale,
   label,
+  signOutTo,
 }: {
   locale: keyof typeof labels;
   label: string;
+  /** Where a confirmed sign-out leads; the last item of the menu, in its own group (Stage 3.8). */
+  signOutTo?: string;
 }) {
   return (
     <nav aria-label={label} className="min-w-0">
@@ -138,6 +143,18 @@ export function AccountSidebar({
           </ul>
         </div>
       ))}
+
+      {signOutTo && (
+        <div className="border-t border-line py-4">
+          <AccountSignOutButton
+            locale={locale}
+            redirectTo={signOutTo}
+            icon={<SignOut aria-hidden size={20} weight="regular" className="shrink-0" />}
+            className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent/5 disabled:cursor-wait disabled:text-muted"
+            messageClassName="px-3"
+          />
+        </div>
+      )}
     </nav>
   );
 }

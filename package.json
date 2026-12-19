@@ -14,6 +14,7 @@
     "db:seed": "prisma db seed",
     "db:update-demo": "tsx prisma/update-demo.ts",
     "db:studio": "tsx prisma/safe-database-command.ts studio",
+    "with-customer-auth-env": "tsx scripts/with-customer-auth-env.mts",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:e2e": "playwright test"

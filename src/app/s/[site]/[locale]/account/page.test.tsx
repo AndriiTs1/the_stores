@@ -18,6 +18,10 @@ vi.mock("@/lib/tenant", () => ({
   languageAlternates: async () => ({}),
 }));
 
+vi.mock("@/lib/account-panel-state", () => ({
+  getAccountView: async () => ({ state: "AUTHORIZED", binding: "page-binding" }),
+}));
+
 vi.mock("@/lib/delivery-market", () => ({
   getDeliveryMarket: mocks.getDeliveryMarket,
 }));
@@ -31,9 +35,10 @@ vi.mock("@/components/account-entry-screen", () => ({
 }));
 
 vi.mock("@/components/account-sidebar", () => ({
-  AccountSidebar: () =>
+  AccountSidebar: ({ signOutTo }: { signOutTo?: string }) =>
     React.createElement("nav", {
       "data-testid": "account-sidebar",
+      "data-sign-out-to": signOutTo,
     }),
 }));
 
@@ -45,15 +50,24 @@ vi.mock("@/components/account-details-form", () => ({
   AccountDetailsForm: ({
     canSave,
     initialValues,
+    viewBinding,
   }: {
     canSave: boolean;
     initialValues: { firstName: string };
+    viewBinding: string | null;
   }) =>
     React.createElement("div", {
       "data-testid": "account-details",
       "data-can-save": String(canSave),
       "data-first-name": initialValues.firstName,
+      "data-view-binding": viewBinding,
     }),
+}));
+
+// The guard's showing: records the binding it is confirmed with, renders the content as the server does.
+vi.mock("@/components/account-session-guard", () => ({
+  PersonalContent: ({ binding, children }: { binding: string | null; children: React.ReactNode }) =>
+    React.createElement("div", { "data-guard-binding": binding }, children),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -63,6 +77,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import AccountPage from "./page";
+import { getSignOutMessages } from "@/lib/i18n-sign-out";
 
 const locales = ["de", "fr", "it", "en"] as const;
 
@@ -144,6 +159,9 @@ function expectRestricted(markup: string) {
   );
   expect(markup).not.toContain("SyntheticCustomer");
   expect(mocks.getDeliveryMarket).not.toHaveBeenCalled();
+  for (const locale of locales) {
+    expect(markup).not.toContain(`>${getSignOutMessages(locale).signOut}</button>`);
+  }
 }
 
 describe.each(locales)(
@@ -299,12 +317,46 @@ describe.each(locales)(
       expect(markup).toContain(
         'data-first-name="SyntheticCustomer"',
       );
+      expect(markup).toContain(
+        'data-view-binding="page-binding"',
+      );
+      // The guard confirms the showing with the same binding the form saves with: this render's.
+      expect(markup).toContain('data-guard-binding="page-binding"');
+      expect(markup.indexOf('data-guard-binding')).toBeLessThan(markup.indexOf('data-testid="account-details"'));
       expect(markup).not.toContain(
         'data-testid="sign-in"',
       );
       expect(markup).not.toContain(
         'id="account-verification-title"',
       );
+    });
+
+    it("signs out from the sidebar (md+) and once at the end of the page on phones", async () => {
+      mocks.getCustomerProfile.mockResolvedValue({
+        ok: true,
+        hasProfile: true,
+        values,
+      });
+
+      const markup = await renderAccount(locale);
+      const label = `>${getSignOutMessages(locale).signOut}</button>`;
+
+      expect(markup).toContain(
+        `data-sign-out-to="/s/demo/${locale}/account"`,
+      );
+      expect(markup.split(label)).toHaveLength(2);
+
+      const signOutAt = markup.indexOf(label);
+      expect(signOutAt).toBeGreaterThan(
+        markup.indexOf('data-testid="account-details"'),
+      );
+      expect(markup).toContain(
+        '<div class="mt-8 border-t border-line pt-6 md:hidden">',
+      );
+      const button = markup.slice(markup.lastIndexOf("<button", signOutAt), signOutAt);
+      expect(button).toContain("btn-ghost");
+      expect(button).toContain("min-h-12");
+      expect(button).toContain("w-full");
     });
   },
 );

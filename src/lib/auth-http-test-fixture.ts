@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import {
   assertDatabaseOperation,
+  localDatabaseEnvironment,
 } from "../../prisma/database-environment-guard";
 
 export async function createAuthHttpTestFixture() {
@@ -15,7 +16,7 @@ export async function createAuthHttpTestFixture() {
 
   loadEnvConfig(process.cwd(), true);
 
-  assertDatabaseOperation(process.env, "development");
+  assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 
   if (process.env.VERCEL || process.env.VERCEL_ENV) {
     throw new Error("HOSTED_AUTH_FIXTURE_NOT_ALLOWED");
@@ -74,7 +75,7 @@ export async function createAuthHttpTestFixture() {
   });
 
   async function cleanup() {
-    assertDatabaseOperation(process.env, "development");
+    assertDatabaseOperation(process.env, localDatabaseEnvironment(process.env));
 
     await db.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
