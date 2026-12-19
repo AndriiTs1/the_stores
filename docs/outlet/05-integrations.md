@@ -627,6 +627,8 @@ P1:
 Before onboarding a second commercial store,
 the payment and legal operating model must
 be selected and validated.
+Amended 2026-12-19 (ADR-INDEX-025): required before
+the first real online sale of an independent seller.
 
 Stripe Connect is a candidate, not a final
 approved payment infrastructure decision.
@@ -1550,3 +1552,111 @@ No roadmap priority is changed.
 
 Exact task mapping, commercial pricing, supplier
 rights and pilot photography costs remain pending.
+
+## Supplement 2026-12-19 — Connection modes and inventory freshness
+
+Status: PROPOSED unless marked otherwise.
+Decisions: ADR-INDEX-026 (ACCEPTED concept), OPEN-009
+(PROPOSED), ADR-INDEX-027 (PROPOSED). OPEN-009 and
+Reserve & Collect are outside the mandatory launch path
+(07-roadmap.md §28.4).
+No roadmap identifier, BR or quality identifier is changed.
+
+### Connection modes on §05 operating modes
+
+| Connection mode | Inventory authority | §05 mode | Priority |
+|---|---|---|---|
+| Digital Store | THE STORES | Mode A — Native POS | P0 |
+| Connected Store, synchronous | External POS/ERP, reserves through THE STORES protocol | Mode B | P1 |
+| Connected Store, periodic | External POS/ERP, exports periodically | Mode C | P1 |
+| Reserve & Collect | Either of the above | A, B or C | PROPOSED P0 for the pilot (ADR-INDEX-027) |
+
+Each Location has exactly one inventory authority.
+The authority is recorded per Location (proposed field
+in 03-data-model.md Supplement 2026-12-19) and changed
+only through an audited operation with a reconciliation
+of balances.
+
+Catalog synchronization from an external system does not
+make it a stock authority. Import of stock as a one-time
+initial balance (§09 CSV) is a controlled inventory
+operation, not a synchronization mode.
+
+### Mandatory requirements (ADR-INDEX-026, ACCEPTED)
+
+These requirements are binding now; they do not depend on
+the acceptance of OPEN-009 or ADR-INDEX-027:
+
+- Exactly one inventory authority per Location.
+- Availability shown or used for a sale or reservation is
+  derived on the server from the authority's evidence.
+- Stock that its authority has not confirmed is never
+  sold or reserved as available; no purchase or
+  reservation is promised for it.
+- Periodic synchronization (Mode C) never claims zero
+  double sales and is limited accordingly (§05).
+- Fail-closed default: until OPEN-009 is accepted, data
+  from periodic synchronization (Mode C) is not treated
+  as confirmed for an online sale or reservation.
+- Existing rules remain binding: BR-014, BR-046 … BR-050,
+  BR-056, BR-058, BR-064.
+
+Everything below in this supplement implements these
+requirements and is PROPOSED (OPEN-009) unless stated
+otherwise.
+
+### Availability evidence
+
+For every variant and Location the system keeps:
+
+- the authority and source of the last value;
+- the source timestamp of the last confirmed value;
+- the result of the last synchronization attempt;
+- unresolved conflicts.
+
+Availability shown to customers is derived from this
+evidence on the server, never from a client value.
+
+### Freshness classes — proposed defaults (OPEN-009, PROPOSED)
+
+| Class | Mode A / B | Mode C |
+|---|---|---|
+| CONFIRMED | Authority answer within the request | Age ≤ 15 minutes, no conflict, quantity above the safety buffer |
+| AGING | Not applicable | Age > 15 and ≤ 60 minutes, or quantity at or below the safety buffer |
+| UNCONFIRMED | Authority unavailable or timeout | Age > 60 minutes, failed synchronization, missing heartbeat or open conflict |
+
+Thresholds and the safety buffer (proposed: 2 units) are
+platform defaults; a Store may set stricter values, never
+looser ones. Values are confirmed in the pilot discovery.
+
+### Allowed customer actions — proposed (OPEN-009, PROPOSED)
+
+| Class | Online purchase | Reserve & Collect | Display |
+|---|---|---|---|
+| CONFIRMED, Mode A/B | Allowed after server reservation | Immediate hold | "Available" |
+| CONFIRMED, Mode C | Not in P0 | Request; hold only after shop confirmation | "Available in the shop, confirmation by the shop" |
+| AGING | Not allowed | Request with shop confirmation | "Availability is being confirmed" |
+| UNCONFIRMED | Not allowed | Not allowed | "Availability not confirmed — ask the shop" |
+
+- Never promise a guaranteed purchase or reservation when
+  the authority cannot confirm it.
+- Show the time of the last confirmation where useful;
+  do not invent delivery or pickup estimates.
+- An error or outage is not shown as "sold out".
+- The last unit in Mode C is a request, never an
+  immediate hold.
+- Every rejection caused by stale data is counted
+  (pilot metric: cancellations caused by availability).
+
+### Monitoring
+
+- Synchronization age and failures per Store and Location.
+- Alert when a Store passes from CONFIRMED to UNCONFIRMED.
+- Reconciliation report: authority value, THE STORES
+  projection, open reservations, difference.
+
+### Partner discovery
+
+Vendor, interface, update frequency and authority are
+collected with the questionnaire in 07-roadmap.md §30
+before any adapter is selected. No vendor is selected.

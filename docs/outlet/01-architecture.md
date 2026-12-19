@@ -156,3 +156,53 @@ The supplemental specification is documented in
 
 Existing ADR decisions remain binding.
 Technical proposals require implementation review.
+
+
+## 9. Outlet architecture v1.0 — дополнение 2026-12-19
+
+Принципы ADR-001…015 и ADR-INDEX-001…023 сохраняются.
+Новые решения: ADR-INDEX-024…029, OPEN-009
+(08-decisions.md).
+
+Три продукта на одном ядре:
+
+- THE STORES Platform — New, Outlet, Second Story,
+  общая навигация, Account, избранное, корзина.
+- Outlet Center — цифровая витрина физического
+  аутлет-центра; группировка участвующих торговых точек,
+  а не Store и не Seller (ADR-INDEX-024).
+- Digital Store — витрина и операции каждого магазина.
+
+Режимы подключения магазина на общем ядре
+(ADR-INDEX-026): Digital Store и Connected Store —
+концепция принята; Reserve & Collect — PROPOSED
+(ADR-INDEX-027) до отдельного согласования.
+Один источник остатков на Location; политика
+устаревших данных — OPEN-009 (PROPOSED).
+
+Разделяются три оси: товарное направление (Product.line),
+канал публикации (StoreChannel, ProductPublication),
+участие в физическом центре (Location).
+
+Состояние рисков §5 по проверке 2026-12-19:
+
+- RISK-001: модуль Basic Auth не используется; админка и
+  /platform работают через персональные сессии и
+  membership. Модуль и StaffUser подлежат удалению
+  (TECH-15). Риск остаётся открытым до удаления.
+- RISK-002: Store.status и Store.kind реализованы в ветке
+  feature/outlet-foundation (OUT-1), но не проверяются
+  маршрутизацией. Риск открыт.
+- RISK-003…006: без изменений, открыты.
+
+Единое коммерческое ядро для Outlet, New и Second Story;
+различия направлений — правила и расширения общих
+сервисов (ADR-INDEX-028).
+
+Граница ответственности (ADR-INDEX-029): магазин отвечает
+за свои коммерческие данные и операции; платформа — за
+идентификацию, навигацию, общие представления и будущую
+оркестрацию межмагазинных операций.
+
+Порядок реализации и зависимости: 07-roadmap.md §28;
+параллельная работа: §31.

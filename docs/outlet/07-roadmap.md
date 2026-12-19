@@ -29,7 +29,7 @@ The roadmap is a planning artifact, not evidence of completed implementation.
 
 V0.4 is split into two work packages, not two separate versions.
 P0 defines the pilot baseline; P1 expands operational capabilities; P2 defines advanced development.
-Independent seller payment capability must precede onboarding a second commercial seller.
+Independent seller payment capability must precede onboarding a second commercial seller. Amended 2026-12-19 by ADR-INDEX-025: before the first real online sale of an independent seller.
 
 ## 03. V0.1 Foundation
 
@@ -335,7 +335,7 @@ International activation requires tax, customs and commercial verification.
 P0 includes purchase confirmation and derived operational tasks.
 Automated transactional notifications and commercial documents are P1.
 All forty ORD-QA scenarios remain binding.
-Independent seller payment accounts are required before the second commercial seller.
+Independent seller payment accounts are required before the second commercial seller. Amended 2026-12-19 by ADR-INDEX-025: before the first real online sale of an independent seller.
 Stripe Connect remains a candidate, not a selected final payment model.
 
 | Task ID | Planned task |
@@ -559,7 +559,7 @@ Estimated duration: pending pilot evidence.
 
 Dependencies: accepted commercial pilot and thirty-day evidence.
 Expand in controlled stages: one, three, ten, fifty and one hundred or more stores.
-Independent payment capability is a hard gate before a second commercial seller.
+Independent payment capability is a hard gate before a second commercial seller. Amended 2026-12-19 by ADR-INDEX-025: before the first real online sale of an independent seller.
 Use one codebase and repeatable Store provisioning.
 Do not clone repositories for individual partners.
 Implement automated readiness checks and the sixteen PARTNER requirements.
@@ -607,7 +607,7 @@ Commerce interfaces and commercial order processing jointly complete V0.4.
 Business Center integrates previously accepted services.
 Demo Ready precedes commercial onboarding.
 Commercial acceptance and pilot evidence precede partner expansion.
-Independent seller payments precede the second commercial seller.
+Independent seller payments precede the second commercial seller. Amended 2026-12-19 by ADR-INDEX-025: before the first real online sale of an independent seller.
 Security, testing and operational readiness are continuous activities.
 Do not defer critical safety controls to the final release.
 
@@ -890,6 +890,7 @@ Before development, repeat the current code audit and map completed or partially
 Avoid duplicate work across versions.
 Before commercial launch, obtain independent review and verify all applicable LAUNCH conditions.
 Before expansion, verify independent seller payment handling and all applicable PARTNER conditions.
+Independent seller payments are required earlier, before the first real online sale of an independent seller (ADR-INDEX-025).
 Record deviations through the architecture decision register.
 
 ## 27. Task register summary
@@ -911,3 +912,440 @@ Commercial Ready cumulative tasks: 195.
 Partner Ready cumulative tasks: 219.
 
 Task status: planned; current implementation coverage requires a fresh audit.
+
+## 28. Execution packages A–J (overlay, revised 2026-12-19)
+
+Status: ACCEPTED sequence (owner decision K1–K4,
+2026-12-19), subject to the final joint architecture
+acceptance. This is an execution order over the existing
+register, not a second roadmap. No task identifier is
+created, renamed or removed. Each of the 219 tasks has
+exactly one primary package. Statuses: 09-progress.md §03.
+
+Package letters keep their names; the execution order is
+given in §28.1 and differs from alphabetical order.
+
+Reserve & Collect (ADR-INDEX-027) and the inventory
+freshness policy (OPEN-009) are PROPOSED and are not part
+of the mandatory launch path (§28.4).
+
+Effort: person-days of eight hours from the §14 ranges
+minus evidenced reuse only. These are effort estimates,
+not calendar dates, durations or guaranteed deadlines.
+Calendar time depends on available working hours (§14
+formula), reviews, acceptance, partners, providers and
+legal or tax answers, which are excluded.
+
+### 28.1. Execution order
+
+Mandatory path:
+
+A → B → D → E → C (acceptance) → G → F1 (Demo Ready)
+→ F2 (first commercial pilot, V1.0) → H → I → J
+
+Runs in parallel, outside the critical path:
+
+- Platform UX line: interface work of C, F1 and the
+  shared components from the start (§31).
+- Partner discovery and commercial preparation:
+  ROAD-PILOT-02 … 06 as owner activities from now (§30);
+  their acceptance stays in F2.
+- Tax and legal review for ADR-INDEX-025: from now; its
+  result is an acceptance condition of G and F2.
+
+### 28.2. Dependency rules
+
+- A development dependency means the work cannot be
+  built correctly before the prerequisite exists.
+- An acceptance dependency means the package can be
+  built earlier but can only be accepted after the
+  prerequisite is accepted.
+- Interface work never waits for an acceptance
+  dependency: it is built against existing server
+  contracts or synthetic data in Preview and accepted
+  together with its server package.
+- Owner activities (discovery, contracts, photographs,
+  legal and tax review) have no development dependency.
+
+| Package | Development may start after | Acceptance requires |
+|---|---|---|
+| A | — | — |
+| B | A: ROAD-FOUND-05, 12, 13 implemented | A |
+| D | A: ROAD-FOUND-07, 12 implemented; B: ROAD-COMMERCE-06, 07 for ROAD-DIGITAL-19 | A, B |
+| E | A; D: ROAD-DIGITAL-04, 05 for POS and barcodes | A, D |
+| C | Interface: none. Server parts: B | B, D, E |
+| G | E: ROAD-RETAIL-10 … 13 | E, C; for live payments also ADR-INDEX-025 / OPEN-004 and the tax review |
+| F1 | Interface: none. Server parts: the integrated services | A, B, C, D, E, G |
+| F2 | Operational; ROAD-PILOT-02 … 06 from now | F1; ADR-INDEX-025 resolved; all applicable LAUNCH and RELEASE; owner launch approval |
+| H | F2 evidence for ROAD-PARTNER-ROAD-01; ROAD-PARTNER-ROAD-11, 12 after A | F2 |
+| I | D (catalog projection) | H |
+| J | H; a new ADR and new tasks per capability or market | H |
+
+Edges for verification (prerequisite → package):
+A→B, A→D, B→D, A→E, D→E, B→C, D→C, E→C, E→G, C→G,
+A→F1, B→F1, C→F1, D→F1, E→F1, G→F1, F1→F2, F2→H,
+A→H, D→I, H→I, H→J. The graph is acyclic (§28.5).
+
+### 28.3. Packages
+
+#### A. Secure Foundation
+
+- Tasks (19): ROAD-FOUND-01 … 18; ROAD-BUSINESS-16.
+- Done or partial: FOUND-01, 02 VERIFIED; FOUND-04
+  IMPLEMENTED (OUT-1); FOUND-13 IN_PROGRESS (OUT-2,
+  OUT-2.4 not accepted); partial baseline for FOUND-03,
+  05, 06, 07, 10, 12, 14, 16, 17.
+- Missing: AR-OUT-2.4-1 decision; OUT-2.4 acceptance;
+  server enforcement of Store.status and kind in every
+  route, API and action; DEMO/COMMERCIAL separation;
+  removal of the unused Basic Auth module and legacy
+  StaffUser (TECH-15); central permission catalog
+  (TECH-16, TECH-17); employees, invitations, locations
+  and assignment; minimal Platform Control Center
+  (activate, pause, with audit); CI; two-store
+  PostgreSQL isolation evidence (TECH-20); employee
+  management in the workspace (BUSINESS-16).
+- Acceptance: FOUND-18 in Vercel Preview on an isolated
+  database; negative role/tenant/status matrix with zero
+  cross-tenant access; paused or DRAFT Store invisible in
+  pages, wishlist API, search and actions; audited status
+  transitions; no Production change.
+- Effort estimate: 13–22 person-days.
+
+#### B. Publication channels and store management
+
+- Tasks (6): ROAD-COMMERCE-02, 05, 06, 07, 09, 10.
+- Partial: Domain host routing without verification;
+  store pages; the Outlet directory is a design preview.
+- Missing: StoreChannel, ProductPublication, domain
+  ownership verification, server directory of
+  participating shops, pilot center configuration
+  (ADR-INDEX-024), canonical URLs without alias
+  duplicates. The shared Outlet catalog
+  (ROAD-COMMERCE-08) is in D.
+- Acceptance: an unpublished product, paused Store or
+  disabled channel disappears from all pages, APIs,
+  wishlist, search and sitemap; an unverified domain is
+  not routed; the directory lists only eligible shops.
+- Effort estimate: 6–12 person-days.
+
+#### D. Catalog and import
+
+- Tasks (30): ROAD-DIGITAL-01 … 22; ROAD-COMMERCE-08,
+  12, 13, 14, 15, 27; ROAD-BUSINESS-08, 22.
+- Done or partial: DIGITAL-01 audit IMPLEMENTED;
+  categories, brands, collections, product edit,
+  localized text, compare-at type, in-store search and
+  filters partial (TECH-01 … 08 limits).
+- Missing: unique SKU per Store (TECH-11, TECH-12),
+  ProductIdentifier, media upload, storage and rights
+  (ADR-INDEX-021, MEDIA), PriceHistory and PriceEvidence,
+  CSV/Excel import with dry run and idempotency, export,
+  labels, CatalogProjection, shared Outlet catalog,
+  server pagination beyond current limits, filters
+  matching one variant, products workspace on desktop
+  and mobile.
+- Acceptance: 1,000-SKU synthetic import (dry run,
+  commit, repeat without duplicates, rollback of own
+  batch); duplicate SKU rejected by the database;
+  filters and price match one available variant; one
+  offer appears once in the shared catalog; §13 p95
+  targets.
+- Effort estimate: 24–42 person-days.
+
+#### E. Inventory, reservations and POS integrations
+
+- Tasks (33): ROAD-RETAIL-01 … 27;
+  ROAD-PARTNER-ROAD-13; ROAD-BUSINESS-09, 10, 23, 24, 25.
+- Done or partial: RETAIL-01 audit and RETAIL-15 exact
+  release IMPLEMENTED; atomic online reservation and
+  concurrent checkout tests partial.
+- Missing: InventoryMovement ledger, unified operation
+  service with idempotency, StockReservation with expiry
+  and an independent recovery job (BR-048, BR-049,
+  BR-058; today expiry depends only on the Stripe
+  webhook), replacement of absolute admin stock writes
+  (TECH-18), receipts, corrections, reconciliation,
+  native POS, inventory authority per Location
+  (ADR-INDEX-026), inventory and POS workspaces.
+  PARTNER-ROAD-13 stays P1: only the adapter contract is
+  prepared unless discovery selects a Connected Store.
+- Acceptance: zero oversell in POS/web races; an expired
+  reservation is released exactly once without any
+  webhook; ledger sum equals balance; recovery after
+  crash and timeout; stock not confirmed by its
+  authority is never sold or reserved as available
+  (ADR-INDEX-026, mandatory).
+- Effort estimate: 26–46 person-days; each external vendor adapter
+  5–15 person-days after discovery.
+
+#### C. Universal Digital Store
+
+- Tasks (19): ROAD-COMMERCE-01, 03, 04, 11, 16, 17, 18,
+  19, 20, 21, 22, 23, 24, 25, 26, 28, 29;
+  ROAD-BUSINESS-17, 18.
+- Done or partial: COMMERCE-01 audit, 21 wishlist,
+  23 account, 25 four languages IMPLEMENTED; storefront
+  template, branding fields, product pages, store cart,
+  SEO basics partial.
+- Missing: variant-consistent display price (TECH-04),
+  verified discount display (needs D: DIGITAL-11, 12),
+  availability display (needs E), platform cart entry
+  (ADR-INDEX-023), storefront and store settings under
+  permissions.
+- Acceptance: COMMERCE-29 in Preview after D and E;
+  UI-QA and UX gates; seven widths × four languages ×
+  three engines; real iPhone; the six AUTH BLOCKED items
+  closed with evidence or explicitly limited by the
+  owner.
+- Effort estimate: 10–18 person-days.
+
+#### G. Online orders, payments, delivery and returns
+
+- Tasks (42): ROAD-ORDER-01 … 35; ROAD-PILOT-07, 21;
+  ROAD-PARTNER-ROAD-08; ROAD-BUSINESS-11, 12, 13, 14.
+- Done or partial: ORDER-01 audit, ORDER-07 duplicate
+  prevention, ORDER-17 webhook authenticity IMPLEMENTED;
+  secure order creation, snapshot, Stripe Checkout
+  session, safe PENDING cancellation, order access token,
+  guest checkout partial.
+- Missing: Payment, PaymentAttempt, durable PaymentEvent
+  ledger, late payment detection and reconciliation,
+  full and partial refunds, returns, shipping zones and
+  rates, status history, Test/Live separation evidence,
+  confirmations, independent seller payment accounts,
+  order, customer, return and finance workspaces.
+- Acceptance: ORDER-35 in Preview; duplicate and
+  reordered webhooks; late payment after expiry surfaced
+  and reconciled; partial refund limits; zero double
+  charges; live payments only after ADR-INDEX-025 and
+  the tax review.
+- Effort estimate: 27–46 person-days.
+
+#### F. Demo Ready and first commercial pilot
+
+F1 — Demo Ready (V0.5):
+
+- Tasks (20): ROAD-BUSINESS-01 … 07, 15, 19, 20, 21,
+  26 … 34.
+- Done: BUSINESS-01 audit IMPLEMENTED.
+- Acceptance: BUSINESS-34 Demo Ready in Preview with all
+  07-roadmap.md §08 conditions, including Easy Shopping
+  Test 5/5, monitoring (BUSINESS-29) and a backup and
+  recovery drill (BUSINESS-30).
+- Effort estimate: 20–35 person-days.
+
+F2 — First commercial pilot (V1.0):
+
+- Tasks (28): ROAD-PILOT-01 … 06, 08 … 20, 22 … 30.
+- PILOT-02 … 06 run in parallel from now as owner
+  activities; their acceptance is recorded here.
+- Acceptance: the §09 V1.0 conditions: all thirty LAUNCH
+  conditions, legally reviewed model, real payments
+  verified, physical and online sales synchronized,
+  reconciliation, recovery, thirty days of evidence,
+  explicit owner approval.
+- Effort estimate: 5–10 person-days for launch support plus
+  partner time and thirty days of observation.
+
+#### H. Partner and outlet center management
+
+- Tasks (15): ROAD-PARTNER-ROAD-01 … 07, 09 … 12,
+  21 … 24.
+- Includes the multi-center extension of ADR-INDEX-024
+  (separate ADR before implementation).
+- Effort estimate: not available (§14).
+
+#### I. Scaling
+
+- Tasks (6): ROAD-PARTNER-ROAD-14, 15, 16, 18, 19, 20.
+- Includes the 100,000-SKU load test, infrastructure
+  cost monitoring, PWA stocktaking and notifications.
+- Effort estimate: not available.
+
+#### J. Advanced capabilities and new markets
+
+- Tasks (1): ROAD-PARTNER-ROAD-17.
+- P2 scope (multi-store checkout, AI, virtual fitting,
+  RFID) and EU/UA markets have no roadmap tasks yet;
+  each needs an ADR and new tasks before work.
+- Effort estimate: not available.
+
+### 28.4. Proposed options outside the mandatory path
+
+Reserve & Collect pilot (ADR-INDEX-027, PROPOSED) and
+OPEN-009 (PROPOSED). If both are accepted later, a
+Reserve & Collect pilot could start after E is accepted,
+using parts of ROAD-ORDER-08, 09, 23, 24, 25 and
+ROAD-BUSINESS-11, 26, 29, 30. It would have no primary
+tasks, would not close any ROAD-PILOT task and would need
+its own launch approval, because 07-roadmap.md §11
+requires Demo Ready before commercial onboarding. Until
+then it is not planned.
+
+### 28.5. Verification
+
+| Package | Tasks |
+|---|---:|
+| A | 19 |
+| B | 6 |
+| C | 19 |
+| D | 30 |
+| E | 33 |
+| F (F1 20, F2 28) | 48 |
+| G | 42 |
+| H | 15 |
+| I | 6 |
+| J | 1 |
+| Total | 219 |
+
+Checked by script on 2026-12-19: every register task has
+exactly one primary package, no unknown or duplicated
+identifier, and the dependency graph of §28.2 has no
+cycle. Estimated effort for A–F: 131–231 person-days,
+against 174–302 for Commercial Ready in §14; not a
+calendar commitment.
+
+## 29. OUT stage mapping to canonical tasks
+
+OUT-* labels are working substeps, not task identifiers.
+
+| Stage | Commit / state | Canonical tasks |
+|---|---|---|
+| OUT-1 Store status and kind | 3124251, migration 20261216195035; feature/outlet-foundation | ROAD-FOUND-04; ROAD-FOUND-05 (fields only) |
+| OUT-2 AuditLog | 6f50d13, migration 20261217084517; OUT-2.4 not accepted | ROAD-FOUND-13 |
+| OUT-2.3-R1 review remediation | within OUT-2 | ROAD-FOUND-13 |
+| OUT-2.4 DEV migration and acceptance | paused; AR-OUT-2.4-1 PROPOSED | ROAD-FOUND-13; ROAD-FOUND-03 |
+| OUT-UI-01 customer navigation, wishlist, account, header | ada17bb, f2e700d; published in 344397c | ROAD-COMMERCE-21, 23, 25, 26; ADR-INDEX-022 |
+| AUTH stages 3.x | feature/customer-auth; published in 344397c | ROAD-ORDER-10, ROAD-COMMERCE-23, ROAD-FOUND-16 (partial); OPEN-003 |
+
+OUT-2.5, OUT-2.6 and OUT-3 … OUT-11 are not defined in
+this repository. New substeps name their canonical task
+directly (for example "ROAD-FOUND-05, step 1").
+
+## 30. Partner discovery questionnaire (PROPOSED)
+
+For ROAD-PILOT-02 and ROAD-PILOT-03. Discovery with
+potential partners runs in parallel from now (owner
+decision 2026-12-19); its acceptance is recorded in F2.
+A candidate center is a prospect only; no cooperation is assumed and no brand,
+asset or catalog is used publicly without written
+permission.
+
+1. Shop profile: legal entity, independent or
+   brand-operated, decision maker, languages, opening
+   hours, staff at the counter.
+2. Brand permissions: may the shop sell or reserve online
+   through a third party; selective distribution limits;
+   price and discount display rules.
+3. POS and ERP: vendor, version, hosting, who
+   administers it, available API or export, contract
+   limits on integration, test environment.
+4. Inventory: which system is the master; per-location
+   stock; update frequency; known accuracy; how the last
+   unit and in-shop holds are handled today.
+5. Assortment: SKU count, share with GTIN/EAN, size
+   systems, seasonal turnover, source of prices and
+   reference prices, evidence for discounts.
+6. Content: existing photographs and their rights, brand
+   assets allowed, descriptions, translations.
+7. Reserve & Collect operations: who confirms, response
+   time, hold time, pickup point, payment methods,
+   no-show handling.
+8. Delivery and returns today: shipping, carrier, return
+   and exchange policy, warranty handling.
+9. Commercial terms: willingness to pay setup and
+   monthly fees, pilot duration, success criteria.
+10. Legal and tax: VAT registration, invoices and
+    receipts, who is the seller of record, consumer
+    information duties.
+11. Support: contact channel, languages, response time.
+12. Data: personal data shared with the platform and the
+    center; retention.
+13. Center level: role of the center, branding and data
+    permissions, center rules on online sales.
+
+## 31. Parallel work map (revised 2026-12-19)
+
+Status: ACCEPTED principle (owner, 2026-12-19), subject to
+the final joint architecture acceptance.
+
+### 31.1. Lines and responsibility
+
+| Line | Who | Responsible for |
+|---|---|---|
+| Outlet Core | Claude | Server core: prisma/**, migrations, src/proxy.ts, src/lib server modules (tenant, authorization, store-role-policy, audit-log*, inventory, orders, payments, cart, catalog queries, order-access, database guard), src/app/api/**, server actions, src/app/s/[site]/admin/** logic, integrations, database and e2e fixtures (e2e/support/**), server tests |
+| Platform UX | Owner + ChatGPT | Architecture control, src/components/** except shared contracts, page markup of src/app/(platform)/** and storefront pages, mobile and tablet interface, globals.css, visual design, texts |
+| Owner activities | Owner | Partner discovery, contracts, legal and tax review, photographs, acceptance on desktop and real iPhone |
+
+ChatGPT has no repository access: its changes reach the
+code only through the owner, with an explicit file list.
+
+### 31.2. Shared contracts
+
+Changed only after agreement, by one line at a time;
+the changing line announces the file before editing:
+
+- src/lib/i18n.ts, src/lib/i18n-platform.ts;
+- ProductCard and other types exported by
+  src/lib/catalog.ts;
+- src/components/responsive-header.tsx,
+  src/lib/storefront-tabs.ts,
+  src/components/wishlist-cards.ts,
+  src/components/account-screen.tsx;
+- src/app/(platform)/[locale]/layout.tsx and storefront
+  layouts;
+- package.json and lock file.
+
+### 31.3. Work per package
+
+| Package | Outlet Core | Platform UX |
+|---|---|---|
+| A | Status enforcement, permissions, employees, audit, Control Center server, CI | Workspace shell, employee screens (BUSINESS-16) on Core contracts |
+| B | Channels, publication, domain verification, directory query | Outlet directory and center page |
+| D | SKU identity, import, media, prices, projection, search | Import and product screens, filters UI |
+| E | Ledger, reservations, recovery, POS server, authority | POS and inventory screens |
+| C | Server parts of settings, availability and discount data | Storefront template, product pages, settings screens, cart entry |
+| G | Orders, payments, refunds, returns, shipping | Checkout, order, return and finance screens |
+| F1 | Monitoring, recovery drill, P0 verification | Business Center sections, mobile workspace, Easy Shopping Test |
+| F2 | Launch support, smoke test, reconciliation | Real-device acceptance, training material |
+
+Interface work may start before its server package is
+accepted (§28.2); it is accepted with that package.
+
+### 31.4. Worktrees
+
+| Worktree | Branch | Line |
+|---|---|---|
+| /Users/andrei/Desktop/the_stores | feature/outlet-foundation | Outlet Core |
+| A new worktree, created when UX work starts | a UX branch from main | Platform UX |
+| /Users/andrei/Desktop/the_stores_integration | integration branch | Integration only |
+| /Users/andrei/Desktop/the_stores_docs | docs/outlet-architecture-v1 | Architecture documentation |
+
+Until the Platform UX worktree exists, the owner's interface
+edits are not mixed with Core edits in the same tree.
+
+### 31.5. Integration order
+
+1. The line finishes one approved substep in its own
+   worktree with its tests.
+2. Contract first: when a package changes a shared
+   contract, Core lands the contract and its tests, then
+   UX consumes it.
+3. Both lines merge into a fresh integration branch in
+   its own folder; full diff and migration review.
+4. Isolated database (never DEV or Production data),
+   Vercel Preview with its own database and variables.
+5. Acceptance matrix: Chromium, Firefox, WebKit;
+   320–1920 px; DE, FR, IT, EN; desktop and real iPhone
+   Safari; keyboard; applicable UI-QA, UX, SEC-REQ,
+   INV-QA, ORD-QA.
+6. Owner acceptance, then publication to
+   thestores.vercel.app only with explicit permission;
+   migrations per environment only with separate
+   permission.
+
+Rules: no stash, reset or overwrite of another line's
+changes; no mass formatting; no parallel database
+changes; no unfinished functionality enabled without its
+server package.

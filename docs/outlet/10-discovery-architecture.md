@@ -509,4 +509,23 @@ No Production changes, database writes,
 migrations, commits or deployment are authorized
 by this document.
 
+## Supplement 2026-12-19 — finding status
+
+Re-checked read-only on integration/out-ui-01-auth (288b06c).
+Findings remain open; owning packages from
+07-roadmap.md §28:
+
+| Finding | Status 2026-12-19 | Package |
+|---|---|---|
+| TECH-01 … TECH-03, TECH-05 … TECH-08 | Open | D |
+| TECH-04 | Open | D (data), C (display) |
+| TECH-09, TECH-10, TECH-13 | Open | A / D |
+| TECH-11, TECH-12 | Open: no unique SKU per Store | D |
+| TECH-14 | Open | D |
+| TECH-15 | Open: module unused, not removed | A |
+| TECH-16, TECH-17 | Open: role map exists, catalog missing | A |
+| TECH-18 | Open: absolute stock writes in admin | E |
+| TECH-19 | Open: no domain ownership verification | B |
+| TECH-20 | Open | A |
+
 End of Discovery Architecture.

@@ -1030,3 +1030,17 @@ Production. Decisions: 08-decisions.md ADR-AUTH-001 … 005.
 - Acceptance on Preview from a computer and a real iPhone
   (Safari), including the BLOCKED items above.
 - Rollback plan.
+
+## Supplement 2026-12-19 — Customer and User mapping
+
+- Current state: a Store-scoped Customer (storeId + e-mail)
+  is created at checkout; the global User with
+  CustomerProfile comes from Better Auth. No link exists.
+- Rule: link only through a verified CustomerIdentity
+  (03-data-model.md §12); never by matching an unverified
+  e-mail; guest order access stays behind the protected
+  order access token.
+- Store staff and center staff are separate from customer
+  accounts; a customer never becomes staff implicitly.
+- Decision on linking existing guest Customers: OPEN-003.
+- The six BLOCKED items of AUTH 3.8 remain open.

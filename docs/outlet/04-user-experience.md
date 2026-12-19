@@ -1636,3 +1636,61 @@ P1 priorities.
 International destinations must remain disabled
 until commercial, legal, tax and operational
 requirements are verified.
+
+## Supplement 2026-12-19 — Outlet center page, availability and Reserve & Collect
+
+Status: PROPOSED. Decisions: ADR-INDEX-024, ADR-INDEX-026,
+ADR-INDEX-027, OPEN-009. Existing UX, EASY, TEST and
+UX-EXT identifiers and the accepted navigation
+(ADR-INDEX-022) are unchanged.
+
+### Outlet center page
+
+- Reached from Outlet → Stores; no new bottom-bar entry.
+- Shows only participating shops whose Store and
+  publication are eligible on the server.
+- Confirmed center information only: address, hours,
+  map link, services. No invented offers or partnerships.
+- Each shop links to its existing storefront route.
+
+### Availability on product pages
+
+- Availability is shown for the selected size and colour
+  at a named shop, using the freshness classes of
+  05-integrations.md, Supplement 2026-12-19.
+- Buttons appear only for allowed actions; a disabled
+  state explains why in plain language.
+- Loading, error and "not confirmed" states are distinct
+  from "sold out".
+
+### Reserve & Collect — customer
+
+PROPOSED (ADR-INDEX-027); outside the mandatory launch
+path (07-roadmap.md §28.4).
+
+
+1. Select size and colour, see the shop, hours, price,
+   hold time and "pay in the shop".
+2. Reserve as guest (e-mail and phone) or signed in.
+3. Confirmation screen and message with the reservation
+   code, shop address and deadline; for request mode the
+   message says that the shop confirms first.
+4. Status in the Account for signed-in customers; guests
+   use a protected link, not an order number alone.
+5. Cancel at any time before pickup.
+
+### Reserve & Collect — shop staff
+
+- Incoming requests and reservations with deadlines.
+- Confirm, reject (with reason), mark ready, hand over
+  after code check, mark not collected.
+- Works on a phone at the counter; four languages;
+  permissions from StoreMembership.
+
+### Acceptance
+
+- Easy Shopping Test scenario added for the pilot:
+  find a size in a named shop and reserve it without
+  help; 5/5 participants.
+- Real iPhone Safari, desktop, Chromium, Firefox, WebKit;
+  320–1920 px; DE, FR, IT, EN.

@@ -1630,3 +1630,103 @@ Total model specifications: 70.
 
 This amendment does not authorize database
 migration or implementation.
+
+## Supplement 2026-12-19 — Outlet center, inventory authority, implementation baseline
+
+Status: PROPOSED unless marked otherwise. Decisions:
+ADR-INDEX-024…026, OPEN-009. The count of 70 model
+specifications is unchanged: candidates below are not
+added to it until a separate ADR accepts them.
+
+### Three independent axes (ADR-INDEX-024, ACCEPTED concept)
+
+| Axis | Where it lives | Example |
+|---|---|---|
+| Product direction | Product.line (NEW, OUTLET, PRELOVED) | An outlet item |
+| Publication channel | StoreChannel, ProductPublication (§03, §09) | Shown in OUTLET_MARKETPLACE |
+| Center participation | Location (physical shop) | The shop is inside a given outlet center |
+
+Rules:
+
+- Center participation never grants publication; a product
+  is public only under the §09 publication rules.
+- Center participation never changes Store isolation,
+  ownership, prices or stock.
+- Pilot: one center configuration without a new table
+  (ADR-INDEX-024). Candidates for the extension ADR:
+  Center (id, slug, name, status, branding, locales),
+  CenterLocation (centerId, locationId, status, joinedAt,
+  leftAt; unique centerId + locationId), Domain with a
+  verified center target, center staff scope.
+
+### Location — proposed additions (ADR-INDEX-026)
+
+- inventoryAuthority: NATIVE, EXTERNAL_SYNC,
+  EXTERNAL_PERIODIC (05-integrations.md §05 modes A/B/C).
+- Exactly one authority per Location; change only through
+  an audited operation with reconciliation.
+- Availability evidence per variant and Location: source,
+  source timestamp, last synchronization result, open
+  conflict (05-integrations.md, Supplement 2026-12-19).
+  It may live in InventoryLevel or ExternalStockMapping;
+  the choice is made in implementation review.
+
+### Store.kind — implemented on a development branch
+
+- Store.status (DRAFT, READY, ACTIVE, PAUSED, SUSPENDED,
+  ARCHIVED) and Store.kind (DEMO, COMMERCIAL) exist on
+  feature/outlet-foundation (OUT-1, commit 3124251,
+  migration 20261216195035_store_status_kind; defaults
+  DRAFT and DEMO). Not in Production.
+- Routing does not yet enforce them
+  (src/lib/tenant.ts findStore/getStore):
+  ROAD-FOUND-05, ROAD-FOUND-12.
+
+### Customer and User — current state
+
+- Implemented: Customer per Store (storeId + email),
+  global Better Auth User with CustomerProfile and
+  addresses. There is no link between them.
+- Target remains §12: CustomerIdentity links a Store
+  Customer to a User only after verification. Matching
+  unverified e-mails never grants access to orders.
+- Decision on mapping existing guest Customers: OPEN-003.
+
+### Implementation baseline (read-only review 2026-12-19)
+
+Schema on integration/out-ui-01-auth: 26 models, 19 enums,
+17 migrations (Production: 15). Implemented or partially
+implemented among the 70 specifications: Store, Domain
+(without verification fields), Seller, Location (without
+code, status, address), PlatformMembership,
+StoreMembership, SellerMembership, AuditLog (OUT-2, not
+accepted), Product, ProductVariant (no unique SKU per
+Store, TECH-11), Category, Brand, Collection,
+InventoryLevel, Customer, CustomerAddress (as
+CustomerProfile addresses), Order, OrderItem.
+
+Not implemented: StoreChannel, ProductPublication,
+CatalogProjection, MembershipPermission,
+LocationAssignment, StoreInvitation, ProductIdentifier,
+ProductMedia, ImportJob, ImportRow, PriceHistory,
+PriceEvidence, InventoryMovement, InventoryOperation,
+StockReservation, ReservationAllocation,
+CustomerIdentity, OrderStatusHistory, Fulfillment,
+Payment, PaymentAttempt, PaymentEvent,
+PaymentReconciliation, Return, Refund, shipping models,
+and all P1/P2 models.
+
+Legacy: StaffUser (pre-membership staff model) is no
+longer used by the admin, which relies on Better Auth
+sessions and memberships (TECH-15).
+
+### Boundary and future cross-store operations
+
+Store and platform responsibilities: ADR-INDEX-029. Every
+order remains a Store order; the P2 MarketplaceOrder,
+Commission and Settlement specifications (§16) group Store
+orders and never replace them. Shared views keep no copy
+of Store prices, stock or orders.
+
+This supplement does not authorize migrations or
+implementation.

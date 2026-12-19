@@ -84,6 +84,8 @@
 - 07-roadmap.md
 - 08-decisions.md
 - 09-progress.md
+- 10-discovery-architecture.md
+- 11-account-auth-architecture.md
 
 Архитектурные решения утверждаются последовательно.
 Нереализованные возможности не считаются готовыми.
@@ -100,3 +102,17 @@
 
 The canonical roadmap and existing architecture
 decisions remain unchanged.
+
+## 9. Outlet architecture v1.0 (2026-12-19)
+
+Supplements in 01–09 and 11 record the Outlet center model,
+the three store connection modes, inventory freshness,
+Reserve & Collect (proposed), the exact quality register,
+the OUT-to-ROAD mapping, execution packages A–J and the
+parallel work protocol. Entry points:
+
+- 08-decisions.md — ADR-INDEX-024…029, OPEN-009.
+- 07-roadmap.md §28–31.
+- 09-progress.md §23.
+
+Canonical identifiers are unchanged.

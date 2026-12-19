@@ -20,8 +20,9 @@ Original baseline commit: 64e3856d24685dba13f02d5380c8ccc14dfcd44d
 ## 02. Active development version
 
 - Current version: V0.1 Foundation.
-- Active implementation task: NONE.
-- Next planned task: ROAD-FOUND-03.
+- Active implementation task: NONE (ROAD-FOUND-13 / OUT-2.4 paused, not accepted).
+- Next planned task: ROAD-FOUND-13 (OUT-2.4), pending owner approval (§23).
+- Status updated 2026-12-19 (§23); earlier entry "Next planned task: ROAD-FOUND-03" is superseded.
 - Customer navigation concept accepted.
 - Supplemental technical specification remains proposed.
 - Preserve existing New, Second Story and Virtual Styling.
@@ -30,14 +31,16 @@ Original baseline commit: 64e3856d24685dba13f02d5380c8ccc14dfcd44d
 
 | Status | Count |
 |---|---:|
-| PLANNED | 217 |
-| IN_PROGRESS | 0 |
+| PLANNED | 203 |
+| IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| IMPLEMENTED | 0 |
+| IMPLEMENTED | 13 |
 | VERIFIED | 2 |
 | DEFERRED | 0 |
 
-Verified roadmap completion: 2 of 219 tasks.
+Verified roadmap completion: 2 of 219 tasks (updated 2026-12-19, §23).
+IMPLEMENTED means acceptance pending; "Partial baseline" in the evidence column
+marks existing code that does not complete the task.
 This is not a measurement of existing application functionality.
 
 ### V0.1 Foundation
@@ -48,21 +51,21 @@ Tasks: 18.
 |---|---|---|---|
 | ROAD-FOUND-01 | Repeat the current repository and architecture audit | VERIFIED | 2026-12-14 architecture audit; section 19; 10-discovery-architecture.md |
 | ROAD-FOUND-02 | Create a dedicated development branch | VERIFIED | feature/outlet-foundation at 1c44335 |
-| ROAD-FOUND-03 | Prepare isolated development and test environments | PLANNED | - |
-| ROAD-FOUND-04 | Extend the Store data model safely | PLANNED | - |
-| ROAD-FOUND-05 | Implement Store lifecycle and status controls | PLANNED | - |
-| ROAD-FOUND-06 | Strengthen Better Auth authorization | PLANNED | - |
-| ROAD-FOUND-07 | Implement a centralized permission catalog | PLANNED | - |
+| ROAD-FOUND-03 | Prepare isolated development and test environments | PLANNED | Partial baseline: guarded test databases customer-auth-test and integration-preview (prisma/database-environment-guard.ts); DEV direct connection open (AR-OUT-2.4-1) |
+| ROAD-FOUND-04 | Extend the Store data model safely | IMPLEMENTED | OUT-1 3124251, migration 20261216195035 (feature/outlet-foundation, integration Preview DB); not in Production |
+| ROAD-FOUND-05 | Implement Store lifecycle and status controls | PLANNED | Partial baseline: Store.status/kind fields (OUT-1); not enforced in src/lib/tenant.ts |
+| ROAD-FOUND-06 | Strengthen Better Auth authorization | PLANNED | Partial baseline: Better Auth sessions; admin and /platform use getStoreAdminAccess / requirePlatformRole; legacy StaffUser and unused admin-auth.ts (TECH-15) |
+| ROAD-FOUND-07 | Implement a centralized permission catalog | PLANNED | Partial baseline: role→permission map src/lib/store-role-policy.ts; no MembershipPermission (TECH-16) |
 | ROAD-FOUND-08 | Implement employee management | PLANNED | - |
 | ROAD-FOUND-09 | Implement employee invitations | PLANNED | - |
-| ROAD-FOUND-10 | Manage stores and warehouse locations | PLANNED | - |
+| ROAD-FOUND-10 | Manage stores and warehouse locations | PLANNED | Partial baseline: Location with sellsOnline; no code, status, address or management UI |
 | ROAD-FOUND-11 | Assign employees to authorized locations | PLANNED | - |
-| ROAD-FOUND-12 | Enforce server-side tenant isolation | PLANNED | - |
-| ROAD-FOUND-13 | Implement critical operation audit history | PLANNED | - |
-| ROAD-FOUND-14 | Implement the basic Platform Control Center | PLANNED | - |
-| ROAD-FOUND-15 | Establish automated CI quality checks | PLANNED | - |
-| ROAD-FOUND-16 | Implement real PostgreSQL integration tests | PLANNED | - |
-| ROAD-FOUND-17 | Verify security and existing application regressions | PLANNED | - |
+| ROAD-FOUND-12 | Enforce server-side tenant isolation | PLANNED | Partial baseline: storeId scoping, composite Seller FK; status not enforced; two-store evidence pending (TECH-20) |
+| ROAD-FOUND-13 | Implement critical operation audit history | IN_PROGRESS | OUT-2 6f50d13, migration 20261217084517; OUT-2.4 paused, not accepted; AR-OUT-2.4-1 PROPOSED |
+| ROAD-FOUND-14 | Implement the basic Platform Control Center | PLANNED | Partial baseline: internal /platform list behind requirePlatformRole; no activate/pause |
+| ROAD-FOUND-15 | Establish automated CI quality checks | PLANNED | Gap: no CI workflow in the repository |
+| ROAD-FOUND-16 | Implement real PostgreSQL integration tests | PLANNED | Partial baseline: database and integration tests for orders, auth throttle, sign-out, audit log, store status |
+| ROAD-FOUND-17 | Verify security and existing application regressions | PLANNED | Partial baseline: release regressions 2026-12-16…19 (§20–22, AUTH 3.8); not a V0.1 acceptance |
 | ROAD-FOUND-18 | Accept V0.1 in Vercel Preview | PLANNED | - |
 
 ### V0.2 Digital Store
@@ -71,19 +74,19 @@ Tasks: 22.
 
 | Task ID | Original roadmap task | Status | Evidence |
 |---|---|---|---|
-| ROAD-DIGITAL-01 | Audit the existing product data model | PLANNED | - |
+| ROAD-DIGITAL-01 | Audit the existing product data model | IMPLEMENTED | Read-only audit 2026-12-14 (§19) and G0 review 2026-12-19 (§23) |
 | ROAD-DIGITAL-02 | Extend Product and ProductVariant safely | PLANNED | - |
-| ROAD-DIGITAL-03 | Implement categories brands and collections | PLANNED | - |
-| ROAD-DIGITAL-04 | Enforce unique SKU within each Store | PLANNED | - |
+| ROAD-DIGITAL-03 | Implement categories brands and collections | PLANNED | Partial baseline: Category, Brand, Collection per Store with pages |
+| ROAD-DIGITAL-04 | Enforce unique SKU within each Store | PLANNED | Gap: no unique (storeId, sku) (TECH-11) |
 | ROAD-DIGITAL-05 | Implement product identifiers | PLANNED | - |
-| ROAD-DIGITAL-06 | Implement product creation and editing | PLANNED | - |
-| ROAD-DIGITAL-07 | Manage size and color variants | PLANNED | - |
-| ROAD-DIGITAL-08 | Localize product characteristics | PLANNED | - |
+| ROAD-DIGITAL-06 | Implement product creation and editing | PLANNED | Partial baseline: admin product edit |
+| ROAD-DIGITAL-07 | Manage size and color variants | PLANNED | Partial baseline: ProductVariant option JSON |
+| ROAD-DIGITAL-08 | Localize product characteristics | PLANNED | Partial baseline: localized title and description |
 | ROAD-DIGITAL-09 | Implement secure product media uploads and storage | PLANNED | - |
 | ROAD-DIGITAL-10 | Optimize product images | PLANNED | - |
-| ROAD-DIGITAL-11 | Implement prices and price history | PLANNED | - |
-| ROAD-DIGITAL-12 | Validate comparative prices and discounts | PLANNED | - |
-| ROAD-DIGITAL-13 | Implement search filters and pagination | PLANNED | - |
+| ROAD-DIGITAL-11 | Implement prices and price history | PLANNED | Partial baseline: price and compareAtPrice; no PriceHistory |
+| ROAD-DIGITAL-12 | Validate comparative prices and discounts | PLANNED | Partial baseline: compareAtPriceType / compareAtPriceSince; no PriceEvidence |
+| ROAD-DIGITAL-13 | Implement search filters and pagination | PLANNED | Partial baseline: in-store filters and pagination; TECH-01…06 |
 | ROAD-DIGITAL-14 | Implement Excel and CSV import | PLANNED | - |
 | ROAD-DIGITAL-15 | Implement import preview and validation | PLANNED | - |
 | ROAD-DIGITAL-16 | Prevent duplicate and repeated import operations | PLANNED | - |
@@ -100,7 +103,7 @@ Tasks: 27.
 
 | Task ID | Original roadmap task | Status | Evidence |
 |---|---|---|---|
-| ROAD-RETAIL-01 | Audit the existing inventory service | PLANNED | - |
+| ROAD-RETAIL-01 | Audit the existing inventory service | IMPLEMENTED | Read-only audit 2026-12-14 (§19) and G0 review 2026-12-19 (§23) |
 | ROAD-RETAIL-02 | Extend InventoryLevel | PLANNED | - |
 | ROAD-RETAIL-03 | Implement database integrity constraints | PLANNED | - |
 | ROAD-RETAIL-04 | Implement InventoryMovement ledger | PLANNED | - |
@@ -108,13 +111,13 @@ Tasks: 27.
 | ROAD-RETAIL-06 | Enforce inventory operation idempotency | PLANNED | - |
 | ROAD-RETAIL-07 | Implement stock receipts | PLANNED | - |
 | ROAD-RETAIL-08 | Initialize stock through controlled operations | PLANNED | - |
-| ROAD-RETAIL-09 | Manage inventory by authorized location | PLANNED | - |
+| ROAD-RETAIL-09 | Manage inventory by authorized location | PLANNED | Gap: absolute stock writes in admin (TECH-18) |
 | ROAD-RETAIL-10 | Implement standalone StockReservation | PLANNED | - |
 | ROAD-RETAIL-11 | Implement ReservationAllocation | PLANNED | - |
-| ROAD-RETAIL-12 | Implement temporary reservation expiration | PLANNED | - |
+| ROAD-RETAIL-12 | Implement temporary reservation expiration | PLANNED | Gap: expiry only through Stripe checkout.session.expired; no recovery job |
 | ROAD-RETAIL-13 | Implement automatic expired reservation recovery | PLANNED | - |
 | ROAD-RETAIL-14 | Confirm committed inventory obligations | PLANNED | - |
-| ROAD-RETAIL-15 | Release reservations to original locations | PLANNED | - |
+| ROAD-RETAIL-15 | Release reservations to original locations | IMPLEMENTED | releaseStock by stockAllocation (src/lib/inventory.ts); test "restores the exact original locations" (src/lib/orders.integration.test.ts); not run in this review |
 | ROAD-RETAIL-16 | Deduct physical inventory on handover | PLANNED | - |
 | ROAD-RETAIL-17 | Receive and inspect returned products | PLANNED | - |
 | ROAD-RETAIL-18 | Implement controlled inventory corrections | PLANNED | - |
@@ -124,7 +127,7 @@ Tasks: 27.
 | ROAD-RETAIL-22 | Complete POS sales safely | PLANNED | - |
 | ROAD-RETAIL-23 | Implement POS operation history | PLANNED | - |
 | ROAD-RETAIL-24 | Implement PostgreSQL integration tests | PLANNED | - |
-| ROAD-RETAIL-25 | Test concurrent sales | PLANNED | - |
+| ROAD-RETAIL-25 | Test concurrent sales | PLANNED | Partial baseline: concurrent online checkout tests; no POS |
 | ROAD-RETAIL-26 | Test recovery after operational failures | PLANNED | - |
 | ROAD-RETAIL-27 | Accept V0.3 in Vercel Preview | PLANNED | - |
 
@@ -134,32 +137,32 @@ Tasks: 29.
 
 | Task ID | Original roadmap task | Status | Evidence |
 |---|---|---|---|
-| ROAD-COMMERCE-01 | Audit the existing Storefront | PLANNED | - |
-| ROAD-COMMERCE-02 | Audit the existing Outlet | PLANNED | - |
-| ROAD-COMMERCE-03 | Implement a universal storefront template | PLANNED | - |
-| ROAD-COMMERCE-04 | Implement individual Store branding | PLANNED | - |
-| ROAD-COMMERCE-05 | Configure storefront addresses and domains | PLANNED | - |
+| ROAD-COMMERCE-01 | Audit the existing Storefront | IMPLEMENTED | Audit 2026-12-14 (§19); OUT-UI-01 audit D-1…D-12 |
+| ROAD-COMMERCE-02 | Audit the existing Outlet | IMPLEMENTED | Audit 2026-12-14 (§19); G0 review 2026-12-19 (§23) |
+| ROAD-COMMERCE-03 | Implement a universal storefront template | PLANNED | Partial baseline: shared storefront /s/[site]/[locale] |
+| ROAD-COMMERCE-04 | Implement individual Store branding | PLANNED | Partial baseline: Store banner, announcement, icon fields |
+| ROAD-COMMERCE-05 | Configure storefront addresses and domains | PLANNED | Partial baseline: host→Store routing (src/proxy.ts); no ownership verification |
 | ROAD-COMMERCE-06 | Manage publication channels | PLANNED | - |
 | ROAD-COMMERCE-07 | Validate publication permissions | PLANNED | - |
-| ROAD-COMMERCE-08 | Implement the shared Outlet Marketplace catalog | PLANNED | - |
-| ROAD-COMMERCE-09 | Implement the directory of participating stores | PLANNED | - |
-| ROAD-COMMERCE-10 | Implement individual Store pages | PLANNED | - |
-| ROAD-COMMERCE-11 | Implement categories and collections | PLANNED | - |
-| ROAD-COMMERCE-12 | Implement server-side product search | PLANNED | - |
-| ROAD-COMMERCE-13 | Implement combined catalog filters | PLANNED | - |
-| ROAD-COMMERCE-14 | Implement server-side sorting and pagination | PLANNED | - |
+| ROAD-COMMERCE-08 | Implement the shared Outlet Marketplace catalog | PLANNED | Gap: Outlet directory is a design preview |
+| ROAD-COMMERCE-09 | Implement the directory of participating stores | PLANNED | Gap: Outlet directory is a design preview |
+| ROAD-COMMERCE-10 | Implement individual Store pages | PLANNED | Partial baseline: store pages /s/[site] |
+| ROAD-COMMERCE-11 | Implement categories and collections | PLANNED | Partial baseline: category and collection pages |
+| ROAD-COMMERCE-12 | Implement server-side product search | PLANNED | Partial baseline: store-scoped search (TECH-01, TECH-07) |
+| ROAD-COMMERCE-13 | Implement combined catalog filters | PLANNED | Partial baseline: in-store filters (TECH-03, TECH-06) |
+| ROAD-COMMERCE-14 | Implement server-side sorting and pagination | PLANNED | Partial baseline: in-store sort and pagination (TECH-02, TECH-05) |
 | ROAD-COMMERCE-15 | Optimize CatalogProjection | PLANNED | - |
-| ROAD-COMMERCE-16 | Implement product cards | PLANNED | - |
-| ROAD-COMMERCE-17 | Implement product image galleries | PLANNED | - |
-| ROAD-COMMERCE-18 | Select available size and color combinations | PLANNED | - |
-| ROAD-COMMERCE-19 | Display verified discounts | PLANNED | - |
-| ROAD-COMMERCE-20 | Synchronize displayed product availability | PLANNED | - |
-| ROAD-COMMERCE-21 | Implement wishlist | PLANNED | - |
-| ROAD-COMMERCE-22 | Implement Store-isolated cart | PLANNED | - |
-| ROAD-COMMERCE-23 | Prepare customer account interfaces | PLANNED | - |
-| ROAD-COMMERCE-24 | Implement SEO and Open Graph | PLANNED | - |
-| ROAD-COMMERCE-25 | Support four languages | PLANNED | - |
-| ROAD-COMMERCE-26 | Verify responsive design and accessibility | PLANNED | - |
+| ROAD-COMMERCE-16 | Implement product cards | PLANNED | Partial baseline: product cards |
+| ROAD-COMMERCE-17 | Implement product image galleries | PLANNED | Partial baseline: product image gallery |
+| ROAD-COMMERCE-18 | Select available size and color combinations | PLANNED | Partial baseline: size and colour selection |
+| ROAD-COMMERCE-19 | Display verified discounts | PLANNED | Partial baseline: compare-at type rules; no PriceEvidence |
+| ROAD-COMMERCE-20 | Synchronize displayed product availability | PLANNED | Partial baseline: onlineStock from sellsOnline locations; no freshness (OPEN-009) |
+| ROAD-COMMERCE-21 | Implement wishlist | IMPLEMENTED | Shared wishlist f2e700d; published 344397c (dpl_3VnyRX4iEWTkdJ5LHAm5UN4VvNsd); e2e/customer-platform.e2e.ts |
+| ROAD-COMMERCE-22 | Implement Store-isolated cart | PLANNED | Partial baseline: per-store cart (src/lib/cart.ts); platform entry ADR-INDEX-023 PLANNED |
+| ROAD-COMMERCE-23 | Prepare customer account interfaces | IMPLEMENTED | Account AUTH 3.8 + OUT-UI-01; published 344397c; acceptance BLOCKED by six AUTH items (AUTH 3.8 section) |
+| ROAD-COMMERCE-24 | Implement SEO and Open Graph | PLANNED | Partial baseline: Open Graph and hreflang |
+| ROAD-COMMERCE-25 | Support four languages | IMPLEMENTED | DE/FR/IT/EN; 7 widths × 4 languages (e2e/customer-platform.e2e.ts); published 344397c |
+| ROAD-COMMERCE-26 | Verify responsive design and accessibility | PLANNED | Partial baseline: customer pages 7 widths × 4 languages; business UI not covered |
 | ROAD-COMMERCE-27 | Test catalog performance | PLANNED | - |
 | ROAD-COMMERCE-28 | Verify security and existing regressions | PLANNED | - |
 | ROAD-COMMERCE-29 | Accept commerce interfaces in Vercel Preview | PLANNED | - |
@@ -170,29 +173,29 @@ Tasks: 35.
 
 | Task ID | Original roadmap task | Status | Evidence |
 |---|---|---|---|
-| ROAD-ORDER-01 | Audit existing order and payment services | PLANNED | - |
+| ROAD-ORDER-01 | Audit existing order and payment services | IMPLEMENTED | G0 review 2026-12-19 (§23) |
 | ROAD-ORDER-02 | Extend the Order model safely | PLANNED | - |
-| ROAD-ORDER-03 | Preserve immutable product price and tax snapshots | PLANNED | - |
+| ROAD-ORDER-03 | Preserve immutable product price and tax snapshots | PLANNED | Partial baseline: OrderItem title/sku/option/unitPrice; no tax per line |
 | ROAD-ORDER-04 | Implement independent commercial state machines | PLANNED | - |
 | ROAD-ORDER-05 | Implement order status history | PLANNED | - |
-| ROAD-ORDER-06 | Implement secure order creation | PLANNED | - |
-| ROAD-ORDER-07 | Prevent duplicate order creation | PLANNED | - |
-| ROAD-ORDER-08 | Integrate with Inventory Engine | PLANNED | - |
-| ROAD-ORDER-09 | Implement guest checkout | PLANNED | - |
-| ROAD-ORDER-10 | Implement customer identity | PLANNED | - |
-| ROAD-ORDER-11 | Secure customer order history access | PLANNED | - |
+| ROAD-ORDER-06 | Implement secure order creation | PLANNED | Partial baseline: createPendingOrder with reservation in one transaction |
+| ROAD-ORDER-07 | Prevent duplicate order creation | IMPLEMENTED | @@unique(storeId, checkoutKey), fingerprint; test "deduplicates concurrent identical checkouts"; not run in this review |
+| ROAD-ORDER-08 | Integrate with Inventory Engine | PLANNED | Partial baseline: reserveStock / releaseStock; no StockReservation |
+| ROAD-ORDER-09 | Implement guest checkout | PLANNED | Partial baseline: checkout without account; order access token |
+| ROAD-ORDER-10 | Implement customer identity | PLANNED | Partial baseline: Better Auth User and CustomerProfile; Customer per Store not linked |
+| ROAD-ORDER-11 | Secure customer order history access | PLANNED | Partial baseline: order access token cookie (src/lib/order-access.ts) |
 | ROAD-ORDER-12 | Configure shipping zones | PLANNED | - |
-| ROAD-ORDER-13 | Calculate shipping rates on the server | PLANNED | - |
-| ROAD-ORDER-14 | Validate final order totals | PLANNED | - |
+| ROAD-ORDER-13 | Calculate shipping rates on the server | PLANNED | Partial baseline: flat shipping per Store; no zones |
+| ROAD-ORDER-14 | Validate final order totals | PLANNED | Partial baseline: server totals; amount check in webhook |
 | ROAD-ORDER-15 | Implement Payment and PaymentAttempt | PLANNED | - |
-| ROAD-ORDER-16 | Create payment sessions safely | PLANNED | - |
-| ROAD-ORDER-17 | Verify Stripe webhook authenticity | PLANNED | - |
-| ROAD-ORDER-18 | Implement a durable payment event ledger | PLANNED | - |
-| ROAD-ORDER-19 | Prevent duplicate payment event processing | PLANNED | - |
-| ROAD-ORDER-20 | Separate Test and Live payment environments | PLANNED | - |
-| ROAD-ORDER-21 | Handle failed and late payments | PLANNED | - |
-| ROAD-ORDER-22 | Recover interrupted checkout | PLANNED | - |
-| ROAD-ORDER-23 | Implement safe order cancellation | PLANNED | - |
+| ROAD-ORDER-16 | Create payment sessions safely | PLANNED | Partial baseline: Stripe Checkout session (src/lib/payments.ts); single platform account |
+| ROAD-ORDER-17 | Verify Stripe webhook authenticity | IMPLEMENTED | constructEvent on raw body, amount/currency/store/reference checks (src/app/api/stripe/webhook/route.ts) |
+| ROAD-ORDER-18 | Implement a durable payment event ledger | PLANNED | Gap: no durable payment event ledger |
+| ROAD-ORDER-19 | Prevent duplicate payment event processing | PLANNED | Partial baseline: status-guarded transitions; no event ledger |
+| ROAD-ORDER-20 | Separate Test and Live payment environments | PLANNED | Partial baseline: no Stripe key in Production; local test mode |
+| ROAD-ORDER-21 | Handle failed and late payments | PLANNED | Partial baseline: expired/failed sessions cancel; late completion not surfaced |
+| ROAD-ORDER-22 | Recover interrupted checkout | PLANNED | Partial baseline: checkout draft and cancel route |
+| ROAD-ORDER-23 | Implement safe order cancellation | PLANNED | Partial baseline: cancelOrderSafely for PENDING orders; tests present |
 | ROAD-ORDER-24 | Implement order picking | PLANNED | - |
 | ROAD-ORDER-25 | Confirm physical product handover | PLANNED | - |
 | ROAD-ORDER-26 | Implement fulfillment history | PLANNED | - |
@@ -212,17 +215,17 @@ Tasks: 34.
 
 | Task ID | Original roadmap task | Status | Evidence |
 |---|---|---|---|
-| ROAD-BUSINESS-01 | Audit the existing administrative interface | PLANNED | - |
+| ROAD-BUSINESS-01 | Audit the existing administrative interface | IMPLEMENTED | G0 review 2026-12-19 (§23): admin uses memberships and store-role-policy; Basic Auth module unused |
 | ROAD-BUSINESS-02 | Implement a unified Business Center design | PLANNED | - |
 | ROAD-BUSINESS-03 | Implement responsive workspace navigation | PLANNED | - |
 | ROAD-BUSINESS-04 | Implement Overview dashboard | PLANNED | - |
 | ROAD-BUSINESS-05 | Implement reporting period selection | PLANNED | - |
 | ROAD-BUSINESS-06 | Implement basic sales indicators | PLANNED | - |
 | ROAD-BUSINESS-07 | Implement actionable operational tasks | PLANNED | - |
-| ROAD-BUSINESS-08 | Integrate Products workspace | PLANNED | - |
-| ROAD-BUSINESS-09 | Integrate Inventory workspace | PLANNED | - |
+| ROAD-BUSINESS-08 | Integrate Products workspace | PLANNED | Partial baseline: admin products list and edit |
+| ROAD-BUSINESS-09 | Integrate Inventory workspace | PLANNED | Gap: absolute stock writes (TECH-18) |
 | ROAD-BUSINESS-10 | Integrate Native POS | PLANNED | - |
-| ROAD-BUSINESS-11 | Integrate order management | PLANNED | - |
+| ROAD-BUSINESS-11 | Integrate order management | PLANNED | Partial baseline: admin orders with permission-based transitions |
 | ROAD-BUSINESS-12 | Implement customers and purchase history | PLANNED | - |
 | ROAD-BUSINESS-13 | Integrate return management | PLANNED | - |
 | ROAD-BUSINESS-14 | Integrate financial control | PLANNED | - |
@@ -325,8 +328,10 @@ Tasks: 24.
 - Demo Ready precedes commercial activation.
 - Commercial pilot precedes controlled partner expansion.
 - Exact task dependencies must be recorded before implementation.
+- Package-level development and acceptance dependencies: 07-roadmap.md §28.2 (2026-12-19).
 - Sequence alone does not prove a technical dependency.
 - Independent seller payments must precede the second commercial seller.
+  Amended 2026-12-19 by ADR-INDEX-025: before the first real online sale of an independent seller.
 - Mandatory dependencies may require earlier implementation.
 - Do not bypass an unresolved mandatory dependency.
 
@@ -416,6 +421,16 @@ Record subsequent implementation changes here.
 
 | ID | Task | Issue | Severity | Status | Resolution |
 |---|---|---|---|---|---|
+| G0-01 | ROAD-FOUND-05, 12 | Store.status/kind not enforced in routing, APIs and actions | Critical before any real Store | OPEN | Package A |
+| G0-02 | ROAD-PILOT-05…07; ADR-INDEX-025 | One platform Stripe account; no independent seller payments; tax review (Art. 20a VATA) pending | Critical before first independent online sale | OPEN | Package G; specialist |
+| G0-03 | ADR-INDEX-024; §12.3 of 02 | Public demo mode on the main domain must be separated before the first real Store | Critical before pilot | OPEN | Package A (before F2) |
+| G0-04 | ROAD-FOUND-13 | Migrations 16/17 not in Production; release path needs AR-OUT-2.4-1 decision | High | OPEN | OUT-2.4 |
+| G0-05 | ROAD-RETAIL-12, 13 | Reservation expiry depends only on the Stripe webhook; no recovery job | High | OPEN | Package E |
+| G0-06 | ROAD-ORDER-18, 21 | No durable payment event ledger; late completion of a cancelled order is not surfaced | High | OPEN | Package G |
+| G0-07 | ROAD-RETAIL-09; TECH-18 | Admin writes absolute stock values over reservations | High | OPEN | Package E |
+| G0-08 | ROAD-DIGITAL-04; TECH-11 | No unique SKU per Store | High | OPEN | Package D |
+| G0-09 | ROAD-COMMERCE-05 | Custom domains routed without ownership verification | High before custom domains | OPEN | Package B |
+| G0-10 | OPS register | No error monitoring or alerting found in the repository | High before pilot | OPEN | Package A / F1 (BUSINESS-29) |
 
 Existing documented risks remain open until verified.
 No new implementation blockers have been audited in this register.
@@ -425,6 +440,8 @@ Open architecture questions remain in 08-decisions.md.
 
 | ID | Task | Description | Risk | Planned resolution | Status |
 |---|---|---|---|---|---|
+| TD-01 | ROAD-FOUND-06 | Unused Basic Auth module src/lib/admin-auth.ts and legacy StaffUser model (TECH-15) | Confusion, accidental reuse | Remove after FOUND-06 review | OPEN |
+| TD-02 | ROAD-FOUND-15 | No CI workflow | Regressions found late | FOUND-15 | OPEN |
 
 Do not create temporary security or financial bypasses.
 Record existing debt discovered during the repository audit.
@@ -440,6 +457,8 @@ Record existing debt discovered during the repository audit.
 
 | Migration | Environment | Authorization | Validation | Status |
 |---|---|---|---|---|
+| 20261216195035_store_status_kind | DEV, customer-auth-test, integration-preview | OUT-1 | Database tests | Applied there; not Production |
+| 20261217084517_audit_log | DEV, customer-auth-test, integration-preview | OUT-2.4 (not accepted) | Database tests | Applied there; not Production; AR-OUT-2.4-1 open |
 
 ## 13. Vercel release control
 
@@ -466,6 +485,7 @@ Record existing debt discovered during the repository audit.
 | 8 | 07-roadmap.md | Structurally verified |
 | 9 | 08-decisions.md | Structurally verified |
 | 10 | 09-progress.md | Final audit pending |
+| 11 | 01–11, README (architecture v1.0 supplements) | Drafted 2026-12-19; joint review pending; not committed |
 
 Full semantic reconciliation and task coverage review remain pending.
 Documentation is not implementation evidence.
@@ -1029,3 +1049,119 @@ Customer sign-out”. Decisions: 08-decisions.md ADR-AUTH-001 …
   no sign-in / sign-out entry yet — a decision for the merge),
   the full AUTH regression on the merged code, Vercel Preview,
   acceptance from a computer and a real iPhone.
+
+## 23. Outlet architecture v1.0 consolidation — 2026-12-19
+
+### Scope
+
+Documentation only, in a separate worktree
+(branch docs/outlet-architecture-v1 from 288b06c).
+No application code, database, migration, ENV,
+Production, push or merge. Not committed: joint review
+by the owner and ChatGPT pending.
+
+### Baseline verified read-only
+
+- origin/main and Production: 344397c,
+  dpl_3VnyRX4iEWTkdJ5LHAm5UN4VvNsd, READY.
+- integration/out-ui-01-auth: 288b06c, 17 migrations.
+- feature/outlet-foundation: 1bca425 local
+  (origin 0592a28).
+- Registers: 100 BR; 70 model specifications;
+  297 quality identifiers (06-quality-standards.md §24,
+  exact composition); 219 tasks; DISC-01…20;
+  OPEN-001…009; ADR-INDEX-001…029.
+
+### Decisions recorded (08-decisions.md)
+
+| ID | Subject | Status |
+|---|---|---|
+| ADR-INDEX-024 | Outlet center as Location participation; pilot without Center model | ACCEPTED (concept) |
+| ADR-INDEX-025 | Independent payments and tax review before first independent online sale | ACCEPTED (principle); scheme OPEN-004 |
+| ADR-INDEX-026 | Digital and Connected Store on one core; one inventory authority per Location (Reserve & Collect only PROPOSED, ADR-INDEX-027) | ACCEPTED (concept) |
+| ADR-INDEX-027 | Reserve & Collect as first pilot; BR-097 pickup to P0 for the pilot | PROPOSED |
+| OPEN-009 | Inventory freshness policy | PROPOSED |
+| ADR-INDEX-028 | One commercial core for Outlet, New, Second Story; differences as rules and extensions | ACCEPTED (concept) |
+| ADR-INDEX-029 | Store and platform responsibility boundary; no obstacle to future cross-store cart, orders, payments | ACCEPTED (concept) |
+
+### Corrections of earlier statements
+
+- The admin and /platform use Better Auth sessions and
+  memberships; the Basic Auth module is unused
+  (TECH-15), not an active shared password.
+- The quality register is 297, not 309 (06 §24).
+- OUT-2.5 … OUT-11 are not defined in the repository;
+  mapping in 07-roadmap.md §29.
+
+### Status changes
+
+13 tasks IMPLEMENTED (acceptance pending), 1 IN_PROGRESS
+(ROAD-FOUND-13); evidence in §03. VERIFIED unchanged: 2.
+Remaining to VERIFIED: 217 of 219.
+
+### Next step
+
+ROAD-FOUND-13 / OUT-2.4, after owner approval:
+synchronize feature/outlet-foundation with main 344397c,
+decide AR-OUT-2.4-1, accept the AuditLog on an isolated
+database. Execution order: 07-roadmap.md §28.
+
+### Revision after K1–K4 (owner decision 2026-12-19)
+
+- §28 rewritten: order A → B → D → E → C → G → F1 →
+  F2 → H → I → J; development and acceptance
+  dependencies separated; interface work never blocked.
+- ROAD-PILOT tasks accepted only after G and Demo Ready;
+  ROAD-BUSINESS tasks attached to the packages whose
+  services they integrate; COMMERCE-19, 20, 29 accepted
+  after D and E; COMMERCE-08 moved to D.
+- Verified: 219 tasks mapped once, no unknown or
+  duplicate identifier, dependency graph acyclic.
+- Reserve & Collect (ADR-INDEX-027) and OPEN-009 stay
+  PROPOSED and outside the mandatory launch path.
+- Discovery with potential partners runs in parallel
+  (ROAD-PILOT-02, 03).
+- ROAD-FOUND-13 / OUT-2.4 remains the first technical
+  stage after architecture acceptance.
+
+### Documentation transfer plan to main (not executed)
+
+Only after the joint acceptance and a separate permission
+for each step. The branch docs/outlet-architecture-v1 is
+never merged: its base 288b06c contains nine commits and
+fourteen code files that are not in main, including
+migrations 20261216195035 and 20261217084517.
+
+1. Record the accepted text: commit the twelve files in
+   the_stores_docs on docs/outlet-architecture-v1 as an
+   archival record (permission required).
+2. Create a clean worktree from origin/main (344397c or
+   the then current main) on a new branch, for example
+   docs/outlet-architecture-v1-main.
+3. Copy exactly docs/outlet/README.md and
+   docs/outlet/01 … 11 from the_stores_docs into it.
+   Between 344397c and 288b06c the documentation differs
+   only in 08-decisions.md (the AR-OUT-2.4-1 entry), which
+   is documentation and is carried over intentionally.
+4. Checks before any commit:
+   - git diff --name-only origin/main lists only
+     docs/outlet files;
+   - no change outside docs/outlet (empty diff for
+     ':!docs/outlet');
+   - register audit: 100 BR, 70 model specifications,
+     297 quality identifiers, 219 tasks with one primary
+     package each, acyclic dependencies, ADR and OPEN
+     identifiers defined once;
+   - no credentials, connection strings or personal data
+     in the diff.
+5. Commit documentation only; owner review of the diff.
+6. Publication to main by fast-forward only with explicit
+   permission, no force. A push of a new branch can start
+   a Vercel Preview build that fails without branch
+   variables (expected, harmless); the update of main
+   redeploys Production with unchanged application code:
+   verify Ready and the main pages, rollback through
+   Vercel Instant Rollback if needed.
+7. feature/outlet-foundation receives the documentation
+   when it is synchronized with main at the start of
+   ROAD-FOUND-13 / OUT-2.4.

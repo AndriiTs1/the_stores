@@ -365,7 +365,7 @@ Expand–Migrate–Validate–Switch–Contract. Add compatible structures; repe
 
 ## 21. Commercial readiness
 
-Demo Ready: complete test Store, test customers/products, Stripe Test and returns. Commercial Ready: real authorized Store, verified infrastructure, legal/payment/operational approval. Partner Ready: repeatable independent onboarding without code duplication, own branding, domain, inventory, staff and approved independent payment model. Approve independent payment model before second commercial Store. Demo does not authorize real payments.
+Demo Ready: complete test Store, test customers/products, Stripe Test and returns. Commercial Ready: real authorized Store, verified infrastructure, legal/payment/operational approval. Partner Ready: repeatable independent onboarding without code duplication, own branding, domain, inventory, staff and approved independent payment model. Approve independent payment model before second commercial Store. Demo does not authorize real payments. Amended 2026-12-19 by ADR-INDEX-025: before the first real online sale of an independent seller.
 
 | ID | Acceptance requirement |
 |---|---|
@@ -430,3 +430,46 @@ P0 core security, product/inventory, native POS, online commerce, Stripe Test, b
 ## 24. Traceability and evidence
 
 Supplements README.md and 01-architecture.md through 05-integrations.md. Preserve all existing business, risk, UX and integration identifiers. SEC-REQ does not replace SEC risks. Link each requirement to work item, test, environment, result, evidence, reviewer and release decision. Documentation approval is not test execution.
+
+### Quality register — exact composition (verified 2026-12-19)
+
+The 297 quality identifiers are the twelve registers of
+this document. Ranges are expanded; no gaps were found.
+
+| Register | Identifiers | Count | Section |
+|---|---|---:|---|
+| QA | QA-001 … QA-015 | 15 | 03 |
+| CODE | CODE-01 … CODE-20 | 20 | 04 |
+| SEC-REQ | SEC-REQ-001 … SEC-REQ-025 | 25 | 06 |
+| ISO | ISO-01 … ISO-16 | 16 | 07 |
+| INV-QA | INV-QA-01 … INV-QA-30 | 30 | 09 |
+| ORD-QA | ORD-QA-01 … ORD-QA-40 | 40 | 10 |
+| UI-QA | UI-QA-01 … UI-QA-40 | 40 | 11 |
+| PERF | PERF-01 … PERF-20 | 20 | 14 |
+| OPS | OPS-01 … OPS-25 | 25 | 16–17 |
+| RELEASE | RELEASE-01 … RELEASE-20 | 20 | 19 |
+| LAUNCH | LAUNCH-01 … LAUNCH-30 | 30 | 21 |
+| PARTNER | PARTNER-01 … PARTNER-16 | 16 | 22 |
+| Total | | 297 | |
+
+Separate registers in other documents are binding in
+their own scope and are not part of the 297:
+
+| Register | Count | Document |
+|---|---:|---|
+| UX | 60 | 04-user-experience.md |
+| UX-EXT | 30 | 04-user-experience.md |
+| EASY | 15 | 04-user-experience.md |
+| TEST | 7 | 04-user-experience.md |
+| QG | 18 | 04-user-experience.md |
+| READY | 14 | 04-user-experience.md |
+| INT-QG | 20 | 05-integrations.md |
+| SYNC | 15 | 05-integrations.md |
+| MEDIA | 12 | 05-integrations.md |
+| PAY | 22 | 02-business-rules.md |
+| INV | 12 | 02-business-rules.md |
+| TECH | 20 | 10-discovery-architecture.md |
+
+The figure 309 in the review of 2026-12-19 was a counting
+error (compound prefixes such as INV-QA and ORD-QA were
+split); 297 is correct. Identifiers are unchanged.
